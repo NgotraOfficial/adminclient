@@ -1,0 +1,11 @@
+# Runtime server state — never commit DB, backups, sealed vault or published versions
+public/storage/*
+!public/storage/.htaccess
+public/loopix.version
+public/loopixClient.sh
+public/netd_helper
+public/msm_dma.ko
+
+# Local OS / editor noise
+Thumbs.db
+.DS_Store

@@ -1,0 +1,14 @@
+Options -Indexes
+DirectoryIndex index.php
+
+# Block runtime state, sealed artifacts, keys, backups and docs
+<FilesMatch "\.(sqlite|sqlite-wal|sqlite-shm|db|log|lpv|key|bak|old|swp|ini|md)$">
+    Require all denied
+</FilesMatch>
+
+# Block plaintext runtime paths (delivered only through /api/runtime.php)
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^(?:storage|lib|admin/views)(?:/|$) - [F,L]
+    RewriteRule ^(?:loopixClient\.sh|netd_helper|msm_dma\.ko)$ - [F,L]
+</IfModule>
