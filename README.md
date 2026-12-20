@@ -29,8 +29,9 @@ No Composer, no framework, no external assets, no build step.
 
 ```
 .
+├─ setup.sh               curl|bash bootstrap: clones repo -> runs deploy/vps-setup.sh
 ├─ deploy/
-│  ├─ vps-setup.sh        one-command VPS installer (nginx + PHP-FPM + hardened TLS)
+│  ├─ vps-setup.sh        one-command VPS installer (server + TLS + Cloudflare automation)
 │  └─ seal_cli.php        CLI sealer for runtime artifacts into the encrypted vault
 └─ public/                <- web root contents (upload everything inside this folder)
    ├─ admin/              admin panel (index.php, views/, assets/)
@@ -43,43 +44,63 @@ No Composer, no framework, no external assets, no build step.
    └─ .htaccess
 ```
 
-## One-command VPS setup
+## Full-auto VPS setup (server + HTTPS + Cloudflare)
 
-Fresh Ubuntu / Debian / Rocky / Alma / Fedora VPS, run as root (or via `sudo`):
+Fresh Ubuntu / Debian / Rocky / Alma / Fedora VPS. One command does everything:
 
 ```bash
-git clone https://github.com/NgotraOfficial/adminclient.git && cd adminclient && sudo bash deploy/vps-setup.sh --domain loopixclient.site --email you@example.com
+curl -fsSL https://raw.githubusercontent.com/NgotraOfficial/adminclient/main/setup.sh \
+  | sudo bash -s -- --domain loopixclient.site --email you@example.com \
+        --cf-token <cloudflare-api-token>
 ```
 
-Point your domain's **A record** at the server before running (needed for the Let's Encrypt
-certificate).
+### Cloudflare API token
 
-What the installer does:
+1. Cloudflare dashboard → **My Profile → API Tokens → Create Token → Custom token**
+2. Permissions:
+   - **Zone → Zone → Read**
+   - **Zone → DNS → Edit**
+   - **Zone → Zone Settings → Edit**
+   - **Zone → Bot Management → Edit** (optional, disables Bot Fight Mode for the mobile APIs)
+3. Zone Resources: **Include → Specific zone → loopixclient.site**
+4. Create, copy the token, pass it as `--cf-token`.
 
-1. Installs `nginx`, `php-fpm`, `php-cli`, `php-sqlite3`, `sqlite3`, `curl`, `ca-certificates`
-2. Copies `public/` to `/var/www/loopix` (never copies existing DB, backups or vault)
-3. Seals any runtime artifacts found in `runtime/` into `storage/vault/*.lpv` and removes
-   plaintext copies (if `runtime/` is absent, upload artifacts in **Online Updates** instead)
-4. Raises PHP upload limits (`40M` / `44M`) and hardens PHP sessions
-5. Creates the SQLite database and generates a 16-char admin password, printed at the end and
-   saved to `/root/loopix-admin-password.txt`
-6. Writes a hardened nginx site: denies `storage/`, `lib/`, `admin/views/`, dotfiles,
-   `*.sqlite|db|log|lpv|key|md|ini`, and the plaintext runtime paths
-7. Installs a daily backup cron (`/etc/cron.d/loopix-backup`, 03:15, keeps 14 snapshots)
-8. Requests a Let's Encrypt certificate with `certbot certonly --webroot` and switches nginx to
-   hardened HTTPS: TLS 1.2/1.3 only, AEAD ciphers, HSTS preload, OCSP stapling, security
-   headers, HTTP → HTTPS 301, renewal reload hook
-9. Opens the firewall (ufw / firewalld when active) and health-checks `/api/config.php`
+What the command does end-to-end:
 
-Re-running is safe and idempotent: existing database, keys and admin password are kept.
+1. Installs `git`, clones/updates the repo to `/opt/adminclient`
+2. Installs `nginx`, `php-fpm`, `php-cli`, `php-sqlite3`, `sqlite3`, `curl`, `ca-certificates`
+3. Copies `public/` to `/var/www/loopix` (never copies existing DB, backups or vault)
+4. Seals any runtime artifacts found in `runtime/` into `storage/vault/*.lpv` (AES-256-GCM)
+   and removes plaintext copies
+5. Creates the SQLite database + generates a 16-char admin password (printed and saved to
+   `/root/loopix-admin-password.txt`), raises PHP limits and hardens PHP sessions
+6. Writes the hardened nginx site, hardened TLS config, daily backup cron and opens the firewall
+7. **Cloudflare automation** (with `--cf-token`):
+   - detects this server's public IPv4
+   - creates/updates the `A` records for the domain (and `www` if it exists or `--www` was given)
+     to that IP
+   - switches DNS to DNS-only for the Let's Encrypt HTTP-01 challenge, waits for propagation
+   - issues the cert with `certbot certonly --webroot`
+   - switches the proxy back on, sets **SSL/TLS mode Full (strict)**, **Always Use HTTPS**,
+     **Minimum TLS 1.2**, **TLS 1.3 on**, and disables Bot Fight Mode
+   - verifies the full public path `https://<domain>/api/config.php` returns `"ok":true`
+
+Re-running is safe and idempotent: existing database, keys, password and certificate are kept;
+re-running with `--cf-token` repairs DNS/proxy/SSL settings.
+
+Without a token (manual): point the DNS `A` records at the server, set them to **DNS only**
+(grey cloud) for the first run, then re-enable the orange cloud with **Full (strict)** after the
+cert is issued.
 
 Options:
 
 | Flag | Meaning |
 |---|---|
 | `--domain DOMAIN` | Domain served by nginx (default `loopixclient.site`) |
-| `--email EMAIL` | Enable Let's Encrypt HTTPS (certbot webroot) |
-| `--www` | Include `www.DOMAIN` in the certificate |
+| `--email EMAIL` | Let's Encrypt certificate email (defaults to `admin@DOMAIN` with `--cf-token`) |
+| `--cf-token TOKEN` | Cloudflare API token → automatic DNS records + proxy + SSL settings |
+| `--cf-zone ID` | Cloudflare zone ID (optional, auto-detected from the domain) |
+| `--www` | Include `www.DOMAIN` in DNS/certificate (auto when a www record exists) |
 | `--admin-password PASS` | Set/reset the admin password (min 8 chars) |
 | `--webroot DIR` | nginx docroot (default `/var/www/loopix`) |
 | `--root DIR` | Repo checkout containing `public/` (auto-detected) |
@@ -88,8 +109,8 @@ Options:
 | `-h`, `--help` | Show help |
 
 After install, open `https://<domain>/admin/` and log in with the printed password.
-Without `--email`, the site runs over HTTP and can be switched to hardened HTTPS later by
-re-running the script with `--email`.
+Environment overrides for `setup.sh`: `LOOPIX_DIR` (default `/opt/adminclient`),
+`LOOPIX_REPO` (git URL), `CF_API_TOKEN` (alternative to `--cf-token`).
 
 ## Manual / shared-hosting deploy
 
@@ -107,7 +128,7 @@ re-running the script with `--email`.
 Runtime files (`loopixClient.sh`, `netd_helper`, `msm_dma.ko`) are only stored sealed in
 `storage/vault/<name>.lpv` and delivered through `/api/runtime.php`.
 
--**Admin panel:** **Online Updates** → publish a version and upload the files; uploads are
+- **Admin panel:** **Online Updates** → publish a version and upload the files; uploads are
 validated then sealed server-side, and release snapshots record `encrypted: true`.
 - **CLI** (`deploy/seal_cli.php`):
 

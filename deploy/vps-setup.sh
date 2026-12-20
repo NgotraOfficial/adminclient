@@ -3,7 +3,14 @@
 # Loopix Client — one-command VPS setup for the license + update server.
 #
 # One command on a fresh Ubuntu / Debian VPS (run from the repo checkout):
-#   sudo bash deploy/vps-setup.sh --domain loopixclient.site --email you@example.com
+#   sudo bash deploy/vps-setup.sh --domain loopixclient.site --email you@example.com \
+#        --cf-token <cloudflare-api-token>
+#
+# Fully automatic mode: pass --cf-token and the script also configures Cloudflare
+# (A records for the domain and www -> this server, proxy on/off around the ACME
+# challenge, SSL mode Full (strict), Always Use HTTPS, TLS 1.2/1.3, Bot Fight off).
+# Without a token it still sets up the server, but you must grey-cloud DNS manually
+# before the certificate is issued.
 #
 # What it does:
 #   - installs nginx + PHP-FPM + PDO SQLite + sqlite3
@@ -28,7 +35,11 @@
 # Options:
 #   --domain DOMAIN          Domain served by nginx      (default: loopixclient.site)
 #   --email EMAIL            Enable Let's Encrypt HTTPS (certbot webroot)
+#   --cf-token TOKEN         Cloudflare API token (Zone:Read, DNS:Edit,
+#                            Zone Settings:Edit) -> full automatic DNS + SSL
+#   --cf-zone ZONE_ID        Cloudflare zone ID (optional; auto-detected)
 #   --www                    Include www.DOMAIN in the certificate as well
+#                            (auto-enabled when a www record already exists)
 #   --admin-password PASS    Set/reset the admin password (min 8 chars);
 #                            omit to generate one on first install
 #   --root DIR               Path to the repo checkout containing public/
@@ -50,7 +61,10 @@ die()  { printf '[loopix] ERROR: %s\n' "$*" >&2; exit 1; }
 trap 'printf "[loopix] ERROR: setup failed on line %s\n" "$LINENO" >&2' ERR
 
 usage() {
-    sed -n '2,43p' "$0" | sed -E 's/^# ?//'
+    awk 'NR > 1 {
+        if ($0 ~ /^#/) { sub(/^# ?/, ""); print }
+        else { exit }
+    }' "$0"
     exit 0
 }
 
@@ -64,6 +78,10 @@ ROOT_SRC=""
 WEBROOT="/var/www/loopix"
 DO_TLS=1
 DO_FIREWALL=1
+CF_TOKEN="${CF_API_TOKEN:-}"
+CF_ZONE_ID=""
+CF_ON=0
+PUBLIC_IP=""
 
 while [ $# -gt 0 ]; do
     case "$1" in
@@ -71,6 +89,10 @@ while [ $# -gt 0 ]; do
         --domain=*) DOMAIN="${1#*=}"; shift ;;
         --email) EMAIL="${2:?--email needs a value}"; shift 2 ;;
         --email=*) EMAIL="${1#*=}"; shift ;;
+        --cf-token) CF_TOKEN="${2:?--cf-token needs a value}"; shift 2 ;;
+        --cf-token=*) CF_TOKEN="${1#*=}"; shift ;;
+        --cf-zone) CF_ZONE_ID="${2:?--cf-zone needs a value}"; shift 2 ;;
+        --cf-zone=*) CF_ZONE_ID="${1#*=}"; shift ;;
         --www) INCLUDE_WWW=1; shift ;;
         --admin-password) ADMIN_PW="${2:?--admin-password needs a value}"; ADMIN_PW_SET=1; shift 2 ;;
         --admin-password=*) ADMIN_PW="${1#*=}"; ADMIN_PW_SET=1; shift ;;
@@ -136,6 +158,10 @@ printf '%s' "$DOMAIN" | grep -Eq '^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z
     || die "Invalid --domain '$DOMAIN'"
 if [ -n "$EMAIL" ]; then
     printf '%s' "$EMAIL" | grep -Eq '^[^[:space:];&|]+@[^[:space:];&|]+$' || die "Invalid --email '$EMAIL'"
+fi
+if [ -n "$CF_TOKEN" ] && [ -z "$EMAIL" ] && [ "$DO_TLS" -eq 1 ]; then
+    EMAIL="admin@$DOMAIN"
+    log "Cloudflare token given without --email; using $EMAIL for Let's Encrypt"
 fi
 case "$WEBROOT" in
     /*) ;;
@@ -215,6 +241,114 @@ if [ -z "${FPM_GROUP:-}" ]; then
     FPM_GROUP="$(id -gn "$FPM_USER" 2>/dev/null || printf '%s' "$FPM_USER")"
 fi
 log "PHP-FPM user: $FPM_USER:$FPM_GROUP | fastcgi_pass: $FPM_PASS"
+
+# ----------------------------------------------------------------------------- Cloudflare automation
+cf_api() {
+    local method="$1" path="$2" data="${3:-}"
+    if [ -n "$data" ]; then
+        curl -fsS -m 30 -X "$method" \
+            -H "Authorization: Bearer $CF_TOKEN" \
+            -H "Content-Type: application/json" \
+            --data "$data" \
+            "https://api.cloudflare.com/client/v4$path"
+    else
+        curl -fsS -m 30 -X "$method" \
+            -H "Authorization: Bearer $CF_TOKEN" \
+            "https://api.cloudflare.com/client/v4$path"
+    fi
+}
+
+cf_json() { # cf_json <dot.path>  (reads JSON on stdin)
+    php -r '
+        $in = stream_get_contents(STDIN);
+        $j = json_decode((string)$in, true);
+        $v = $j;
+        foreach (explode(".", $argv[1]) as $k) {
+            if (!is_array($v) || !array_key_exists($k, $v)) { exit(1); }
+            $v = $v[$k];
+        }
+        if (is_bool($v)) { echo $v ? "true" : "false"; }
+        elseif (is_scalar($v)) { echo $v; }
+        else { echo json_encode($v); }
+    ' "$1"
+}
+
+cf_record_id() {
+    cf_api GET "/zones/$CF_ZONE_ID/dns_records?name=$1" 2>/dev/null | cf_json result.0.id 2>/dev/null || true
+}
+
+cf_upsert_a() { # name ip proxied(true|false)
+    local name="$1" ip="$2" proxied="$3" rid body
+    rid="$(cf_record_id "$name")"
+    body="$(printf '{"type":"A","name":"%s","content":"%s","proxied":%s,"ttl":1}' "$name" "$ip" "$proxied")"
+    if [ -n "$rid" ]; then
+        cf_api PUT "/zones/$CF_ZONE_ID/dns_records/$rid" "$body" >/dev/null \
+            || die "Cloudflare DNS update failed for $name"
+        log "Cloudflare: $name -> $ip (proxied=$proxied, updated)"
+    else
+        cf_api POST "/zones/$CF_ZONE_ID/dns_records" "$body" >/dev/null \
+            || die "Cloudflare DNS create failed for $name"
+        log "Cloudflare: $name -> $ip (proxied=$proxied, created)"
+    fi
+}
+
+cf_set_proxied() { # name true|false
+    cf_upsert_a "$1" "$PUBLIC_IP" "$2" || { warn "Cloudflare: could not set proxy=$2 for $1"; return 1; }
+}
+
+cf_setting() { # key value
+    cf_api PATCH "/zones/$CF_ZONE_ID/settings/$1" "{\"value\":\"$2\"}" >/dev/null 2>&1 \
+        || warn "Cloudflare: could not set $1=$2"
+}
+
+cf_dns_is_grey() {
+    local out
+    out="$(curl -fsS -m 10 -H 'accept: application/dns-json' \
+        "https://cloudflare-dns.com/dns-query?name=$DOMAIN&type=A" 2>/dev/null || true)"
+    printf '%s' "$out" | grep -Fq "\"$PUBLIC_IP\""
+}
+
+cf_init() {
+    local out rid www_rid
+    log "Cloudflare: verifying API token..."
+    out="$(cf_api GET /user/tokens/verify)" || die "Cloudflare token verification failed (check the token permissions)"
+    [ "$(printf '%s' "$out" | cf_json success 2>/dev/null || true)" = "true" ] \
+        || die "Cloudflare token rejected: $(printf '%s' "$out" | cf_json errors.0.message 2>/dev/null || echo unknown)"
+
+    if [ -z "$CF_ZONE_ID" ]; then
+        out="$(cf_api GET "/zones?name=$DOMAIN")" || die "Cloudflare zone lookup failed"
+        CF_ZONE_ID="$(printf '%s' "$out" | cf_json result.0.id 2>/dev/null || true)"
+        [ -n "$CF_ZONE_ID" ] || die "Zone $DOMAIN not found in this Cloudflare account"
+    fi
+    log "Cloudflare: zone $CF_ZONE_ID"
+
+    PUBLIC_IP="$(curl -4 -fsS -m 10 https://api.ipify.org 2>/dev/null \
+        || curl -4 -fsS -m 10 https://ifconfig.me/ip 2>/dev/null \
+        || curl -4 -fsS -m 10 https://icanhazip.com 2>/dev/null || true)"
+    PUBLIC_IP="$(printf '%s' "$PUBLIC_IP" | tr -d '[:space:]')"
+    printf '%s' "$PUBLIC_IP" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$' \
+        || die "Could not detect this server's public IPv4 address"
+    log "Cloudflare: origin public IP $PUBLIC_IP"
+
+    cf_upsert_a "$DOMAIN" "$PUBLIC_IP" true
+
+    # Keep www in sync when it already exists or was explicitly requested.
+    www_rid="$(cf_record_id "www.$DOMAIN")"
+    if [ -n "$www_rid" ]; then
+        INCLUDE_WWW=1
+        cf_upsert_a "www.$DOMAIN" "$PUBLIC_IP" true
+    elif [ "$INCLUDE_WWW" -eq 1 ]; then
+        cf_upsert_a "www.$DOMAIN" "$PUBLIC_IP" true
+    fi
+
+    # Keep loaders/drivers from ever hitting a browser challenge.
+    cf_api PATCH "/zones/$CF_ZONE_ID/bot_management" '{"fight_mode":false}' >/dev/null 2>&1 || true
+}
+
+if [ -n "$CF_TOKEN" ]; then
+    CF_ON=1
+    cf_init
+fi
 
 # ----------------------------------------------------------------------------- copy files
 log "Deploying files to $WEBROOT"
@@ -639,6 +773,16 @@ if [ "$DO_TLS" -eq 1 ]; then
             fi
         fi
         if command -v certbot >/dev/null 2>&1; then
+            # With Cloudflare in front, switch to DNS-only for HTTP-01 validation first.
+            if [ "$CF_ON" -eq 1 ]; then
+                cf_set_proxied "$DOMAIN" false || true
+                [ "$INCLUDE_WWW" -eq 1 ] && cf_set_proxied "$DOMAIN_ALT" false || true
+                log "Cloudflare: waiting for DNS-only propagation before ACME challenge..."
+                for _ in $(seq 1 40); do
+                    if cf_dns_is_grey; then break; fi
+                    sleep 3
+                done
+            fi
             CERT_ARGS=(certonly --webroot -w "$WEBROOT" --non-interactive --agree-tos --keep-until-expiring -m "$EMAIL" -d "$DOMAIN")
             if [ "$INCLUDE_WWW" -eq 1 ]; then
                 CERT_ARGS+=(-d "$DOMAIN_ALT")
@@ -653,6 +797,10 @@ if [ "$DO_TLS" -eq 1 ]; then
                 fi
             else
                 warn "certbot failed — make sure $DOMAIN points to this server and port 80 is reachable, then re-run with --email"
+                if [ "$CF_ON" -eq 1 ]; then
+                    cf_set_proxied "$DOMAIN" true || true
+                    [ "$INCLUDE_WWW" -eq 1 ] && cf_set_proxied "$DOMAIN_ALT" true || true
+                fi
             fi
         else
             warn "certbot is not available — skipping HTTPS. Install certbot or use your own reverse proxy/TLS."
@@ -663,6 +811,16 @@ fi
 if [ "$TLS_ON" -eq 1 ]; then
     write_nginx "$NGINX_TLS_TMPL"
     log "Hardened HTTPS enabled: TLS 1.2/1.3 only, AEAD ciphers, HSTS, OCSP stapling, HTTP->HTTPS 301"
+    if [ "$CF_ON" -eq 1 ]; then
+        cf_set_proxied "$DOMAIN" true || true
+        [ "$INCLUDE_WWW" -eq 1 ] && cf_set_proxied "$DOMAIN_ALT" true || true
+        cf_setting ssl strict
+        cf_setting always_use_https on
+        cf_setting min_tls_version 1.2
+        cf_setting tls_1_3 on
+        cf_setting opportunistic_onion on
+        log "Cloudflare: SSL/TLS mode Full (strict), Always Use HTTPS on, minimum TLS 1.2, TLS 1.3 on"
+    fi
 fi
 
 # ----------------------------------------------------------------------------- health check
@@ -682,9 +840,33 @@ for _ in 1 2 3 4 5; do
     sleep 1
 done
 
+# When Cloudflare is managed, also verify the full public path (DNS -> edge -> origin).
+PUBLIC_OK=0
+if [ "$CF_ON" -eq 1 ]; then
+    log "Cloudflare: verifying full public path (DNS -> edge -> origin)..."
+    for _ in $(seq 1 30); do
+        if [ "$TLS_ON" -eq 1 ]; then
+            if curl -fsS -m 10 "https://$DOMAIN/api/config.php" 2>/dev/null | grep -q '"ok":true'; then
+                PUBLIC_OK=1
+                break
+            fi
+        else
+            if curl -fsS -m 10 "http://$DOMAIN/api/config.php" 2>/dev/null | grep -q '"ok":true'; then
+                PUBLIC_OK=1
+                break
+            fi
+        fi
+        sleep 3
+    done
+fi
+
 # ----------------------------------------------------------------------------- summary
 SCHEME="http"
 [ "$TLS_ON" -eq 1 ] && SCHEME="https"
+CF_LINE="not used — pass --cf-token for automatic DNS + SSL"
+if [ "$CF_ON" -eq 1 ]; then
+    CF_LINE="managed (zone $CF_ZONE_ID, origin $PUBLIC_IP, $( [ "$TLS_ON" -eq 1 ] && echo 'Full strict + Always Use HTTPS' || echo 'proxy on, SSL pending' ))"
+fi
 cat <<SUMMARY
 
 ================================================================================
@@ -696,10 +878,12 @@ cat <<SUMMARY
  Manifest    : $SCHEME://$DOMAIN/api/manifest.php
  Runtime     : $SCHEME://$DOMAIN/api/runtime.php?f=<loopixClient.sh|netd_helper|msm_dma.ko>
  Transport   : $([ "$TLS_ON" -eq 1 ] && echo "HTTPS hardened (TLS 1.2/1.3, HSTS, OCSP)" || echo "HTTP only — re-run with --email to enable hardened HTTPS")
+ Cloudflare  : $CF_LINE
  Runtime     : AES-256-GCM sealed vault (storage/vault/*.lpv); never served in plaintext
  Web root    : $WEBROOT
  Database    : $WEBROOT/storage/loopix.sqlite
  Health check: $([ "$HEALTH_OK" -eq 1 ] && echo "OK (local /api/config.php responded)" || echo "FAILED — check: journalctl -u nginx -u $FPM_SERVICE --no-pager -n 50")
+ Public check: $([ "$CF_ON" -eq 1 ] && { [ "$PUBLIC_OK" -eq 1 ] && echo "OK (public $SCHEME://$DOMAIN/api/config.php responded)" || echo "PENDING — DNS/edge propagation can take a minute; retry: curl -s $SCHEME://$DOMAIN/api/config.php"; } || echo "n/a (Cloudflare automation not enabled)")
  Backup cron : /etc/cron.d/loopix-backup (daily 03:15, keeps 14 snapshots)
 SUMMARY
 if [ -n "$PW_NOTE" ]; then
@@ -719,10 +903,20 @@ fi
 cat <<SUMMARY
 --------------------------------------------------------------------------------
 Next steps
-  1. Point an A record for $DOMAIN (and $DOMAIN_ALT) at this server's public IP.
-  2. Open $SCHEME://$DOMAIN/admin/ and log in.
-  3. Online Updates -> publish version / upload loopixClient.sh, netd_helper,
+  1. Open $SCHEME://$DOMAIN/admin/ and log in.
+  2. Online Updates -> publish version / upload loopixClient.sh, netd_helper,
      msm_dma.ko (uploads are validated and sealed into storage/vault automatically).
-  4. Optional hardened HTTPS: sudo bash $0 --domain $DOMAIN --email you@example.com
+SUMMARY
+if [ "$CF_ON" -eq 1 ]; then
+cat <<SUMMARY
+  3. Done — DNS records, proxy and SSL mode were configured through the Cloudflare API.
+SUMMARY
+else
+cat <<SUMMARY
+  3. Point an A record for $DOMAIN (and $DOMAIN_ALT) at $PUBLIC_IP$([ -n "$PUBLIC_IP" ] || echo " (this server)") and set SSL/TLS
+     mode to Full (strict) in Cloudflare; for automatic setup re-run with --cf-token.
+SUMMARY
+fi
+cat <<SUMMARY
 ================================================================================
 SUMMARY
