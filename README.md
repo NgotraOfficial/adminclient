@@ -39,7 +39,7 @@ No Composer, no framework, no external assets, no build step.
    ├─ lib/                core.php, vault.php (denied from the web)
    ├─ storage/            SQLite DB, backups, vault/ (denied from the web; writable by PHP)
    ├─ brand/logo.png
-   ├─ index.php           landing / health page
+   ├─ index.php           promo landing page (intro, cheats, team, socials — no runtime/status data)
    ├─ loopix.ffversions   default supported Free Fire Max versions
    └─ .htaccess
 ```
