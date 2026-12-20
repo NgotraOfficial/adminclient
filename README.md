@@ -12,9 +12,11 @@ No Composer, no framework, no external assets, no build step.
 - **Dashboard** — key stats, 14-day auth chart, maintenance/announcement status, quick actions
 - **License Keys** — generate `LOOP-XXXX-XXXX-XXXX-XXXX` keys, plans, expiry, search/filter,
   ban/unban, HWID/IP unbind, extend, notes, CSV export
-- **Online Updates** — publish loader version + supported Free Fire Max versions, upload and
-  seal runtime artifacts (`lpxctl`, `netd_helper`, `msm_dma.ko`, legacy `loopixClient.sh`)
-  into the encrypted vault, release history
+- **Online Updates** — release manager (add, edit, pause/resume, delete, make live; pausing or
+  deleting the live release promotes the newest active release, or pauses updates offline),
+  publish loader version + supported Free Fire Max versions, upload and seal runtime artifacts
+  (`lpxctl`, `netd_helper`, `msm_dma.ko`, legacy `loopixClient.sh`) into the encrypted vault,
+  sealed-file list with sizes/hashes, release snapshots
 - **Maintenance** — independent kill switches for loader/login and the in-game cheat menu
 - **Social Links** — up to 12 links (icon, label, handle, URL, enabled, reorder)
 - **Announcements** — global notice with style, expiry and live preview
@@ -129,12 +131,18 @@ Environment overrides for `setup.sh`: `LOOPIX_DIR` (default `/opt/adminclient`),
 Runtime files (`lpxctl`, `netd_helper`, `msm_dma.ko`; legacy `loopixClient.sh`) are only stored
 sealed in `storage/vault/<name>.lpv` and delivered through `/api/runtime.php`.
 
-- **Admin panel:** **Online Updates** → publish a version and upload the files; uploads are
-validated then sealed server-side, and release snapshots record `encrypted: true`.
+- **Admin panel:** **Online Updates** has a **Release manager** (New release, Make live, Pause /
+  Resume, Edit, Delete) plus **Publish new release + upload files**. Uploads are validated then
+  sealed server-side, release snapshots record `encrypted: true`. Pausing or deleting the live
+  release promotes the newest active release; if none remains, `loopix.version` / `loopix.ffversions`
+  are cleared so loader update checks pause until a release is resumed or added live. Deleting
+  history never touches `storage/vault/`. Upgrading an older DB adds `status`, `updated_at` and
+  `live` columns automatically and marks the newest release matching `loopix.version` as live.
+
 ### Admin panel upload guide (current build: loader v2.0.3, driver v1.1.1)
 
 1. Open `https://<domain>/admin/` -> **Online Updates**.
-2. Under **Publish update**:
+2. Under **Publish new release + upload files**:
    - **Loader version:** `2.0.3`
    - **Supported Free Fire versions:** `2.135.1` (one per line; add more only if tested)
    - **Changelog / release notes:** e.g. `native lpxctl per-session port, hardened daemon, live driver unload`
@@ -144,13 +152,14 @@ validated then sealed server-side, and release snapshots record `encrypted: true
    - **Or use the individual boxes:**
    - **lpxctl** <- `loopix-online/runtime/dist/lpxctl` (85,384 B, ELF, `sha256 bfbb301eaa450fd0...`)
    - **netd_helper** <- `loopix-online/runtime/dist/netd_helper` (294,912 B, ELF, `sha256 2bd8bbfd5ce97b25...`)
-   - **msm_dma.ko** <- `loopix-online/runtime/dist/msm_dma.ko` (40,440 B, ELF relocatable, `sha256 9ed99206b75411aa...`) — rebuilt with NDK clang so it has zero GOT/PIC relocations (the phone's arm64 module loader rejects `R_AARCH64_ADR_GOT_PAGE`/`LD64_GOT_LO12_NC`). If an older `msm_dma.ko` is already sealed, select only this file and click **Publish release**; version/FF fields stay prefilled.
+   - **msm_dma.ko** <- `loopix-online/runtime/dist/msm_dma.ko` (40,440 B, ELF relocatable, `sha256 9ed99206b75411aa...`) — rebuilt with NDK clang so it has zero GOT/PIC relocations (the phone's arm64 module loader rejects `R_AARCH64_ADR_GOT_PAGE`/`LD64_GOT_LO12_NC`). If an older `msm_dma.ko` is already sealed, select only this file and click **Publish live release**; version/FF fields stay prefilled.
    - Leave **loopixClient.sh (legacy)** empty (only for old loaders).
-4. Click **Publish release**. The panel validates each ELF, seals it with AES-256-GCM, writes
-   `storage/vault/<name>.lpv`, updates `loopix.version` / `loopix.ffversions` and records the
-   release snapshot. The Runtime files table should show all three as `LPX1 sealed` and no
-   plaintext "open" links. It displays the **sealed** blob sizes (upload size + 32 B LPX1
-   envelope): `lpxctl` 85,416 B, `netd_helper` 294,944 B, `msm_dma.ko` 40,472 B.
+4. Click **Publish live release**. The panel validates each ELF, seals it with AES-256-GCM, writes
+   `storage/vault/<name>.lpv`, updates `loopix.version` / `loopix.ffversions`, records the
+   release snapshot and creates a new live release in the Release manager. The Runtime files
+   list should show all three as `LPX1 sealed` and no plaintext "open" links. It displays the
+   **sealed** blob sizes (upload size + 32 B LPX1 envelope): `lpxctl` 85,416 B, `netd_helper`
+   294,944 B, `msm_dma.ko` 40,472 B.
 5. Install/update the matching APKs on the phone: `loopix-loader/dist/loopix-loader.apk` (v2.0.3,
    versionCode 5) and `loopix-driver/dist/loopix-driver.apk` (v1.1.1, versionCode 3, 627,770 B,
    `sha256 6eb278466ee229a8...`). The loader carries a sealed embedded `lpxctl` fallback and the

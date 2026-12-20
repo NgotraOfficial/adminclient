@@ -134,6 +134,21 @@ function upload_bulk(string $field): array {
     return $out;
 }
 
+function release_norm_version(string $v): string {
+    $v = preg_replace('/[^A-Za-z0-9._+-]/', '', trim($v));
+    return substr((string)$v, 0, 48);
+}
+
+/** Parse a Free Fire version list (lines / commas / spaces) into unique versions. */
+function release_parse_ff(string $raw): array {
+    $out = [];
+    foreach (preg_split('/[\s,;]+/', $raw) ?: [] as $fv) {
+        $fv = release_norm_version($fv);
+        if ($fv !== '') $out[] = $fv;
+    }
+    return array_values(array_unique(array_slice($out, 0, 100)));
+}
+
 function backup_create_snapshot(): array {
     if (!is_dir(LOOPIX_BACKUP_DIR)) @mkdir(LOOPIX_BACKUP_DIR, 0750, true);
     $ht = LOOPIX_BACKUP_DIR . '/.htaccess';
@@ -370,42 +385,25 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     }
 
     if ($act === 'publish') {
-        $ver = trim((string)($_POST['version'] ?? ''));
-        $ver = preg_replace('/[^A-Za-z0-9._+-]/', '', $ver);
-        $ver = substr($ver, 0, 48);
+        $ver = release_norm_version((string)($_POST['version'] ?? ''));
         $changelog = substr(trim((string)($_POST['changelog'] ?? '')), 0, 1000);
+        $ffList = release_parse_ff((string)($_POST['ff_versions'] ?? ''));
         $done = [];
         $errs = [];
-        if ($ver !== '') {
-            $vp = LOOPIX_UPLOAD_DIR . '/loopix.version.new';
-            if (file_put_contents($vp, $ver . "\n") !== false) {
-                rename($vp, LOOPIX_UPLOAD_DIR . '/loopix.version');
-                @chmod(LOOPIX_UPLOAD_DIR . '/loopix.version', 0644);
-                $done[] = 'version -> ' . $ver;
-            } else {
-                $errs[] = 'cannot write loopix.version';
-            }
+        if ($ver === '') {
+            flash_push('err', 'Loader version is required.');
+            post_redirect($self, 'updates');
         }
-        if (isset($_POST['ff_versions'])) {
-            $ffList = [];
-            foreach (preg_split('/[\s,;]+/', (string)$_POST['ff_versions']) as $fv) {
-                $fv = preg_replace('/[^A-Za-z0-9._+-]/', '', trim($fv));
-                if ($fv !== '') $ffList[] = substr($fv, 0, 48);
-            }
-            $ffList = array_values(array_unique(array_slice($ffList, 0, 100)));
-            if ($ffList) {
-                $fp = LOOPIX_UPLOAD_DIR . '/loopix.ffversions.new';
-                if (file_put_contents($fp, implode("\n", $ffList) . "\n") !== false
-                        && rename($fp, LOOPIX_UPLOAD_DIR . '/loopix.ffversions')) {
-                    @chmod(LOOPIX_UPLOAD_DIR . '/loopix.ffversions', 0644);
-                    $done[] = 'Free Fire versions -> ' . implode(', ', array_slice($ffList, 0, 6))
-                            . (count($ffList) > 6 ? ' +' . (count($ffList) - 6) : '');
-                } else {
-                    $errs[] = 'cannot write loopix.ffversions';
-                }
-            } else {
-                $errs[] = 'supported Free Fire versions: add at least one version';
-            }
+        if (!$ffList) {
+            flash_push('err', 'Add at least one supported Free Fire version.');
+            post_redirect($self, 'updates');
+        }
+        if (release_write_files($ver, implode(', ', $ffList))) {
+            $done[] = 'version -> ' . $ver;
+            $done[] = 'Free Fire versions -> ' . implode(', ', array_slice($ffList, 0, 6))
+                    . (count($ffList) > 6 ? ' +' . (count($ffList) - 6) : '');
+        } else {
+            $errs[] = 'cannot write loopix.version / loopix.ffversions';
         }
         $map = [
             'file_ctl' => ['lpxctl', 'elf'],
@@ -435,27 +433,143 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
             }
         }
         if ($done) {
-            $vmeta = vault_meta();
-            $snap = [];
-            foreach (vault_files() as $f) {
-                $m = $vmeta[$f] ?? null;
-                if (is_array($m) && (int)$m['sealed_size'] > 0) {
-                    $snap[$f] = ['size' => (int)$m['sealed_size'], 'sha256' => (string)$m['sha256'], 'encrypted' => true];
-                }
-            }
-            $rels = db()->prepare('INSERT INTO releases (version, ff_versions, changelog, files_json, created_at) VALUES (?, ?, ?, ?, ?)');
+            $snap = release_files_snapshot();
+            $now = time();
+            db()->exec('UPDATE releases SET live = 0');
+            $rels = db()->prepare('INSERT INTO releases (version, ff_versions, changelog, files_json, created_at, updated_at, status, live) VALUES (?, ?, ?, ?, ?, ?, \'active\', 1)');
             $rels->execute([
-                $ver !== '' ? $ver : loader_version(),
-                implode(', ', ff_supported_versions()),
+                $ver,
+                implode(', ', $ffList),
                 $changelog,
                 json_encode($snap, JSON_UNESCAPED_SLASHES),
-                time(),
+                $now,
+                $now,
             ]);
-            audit_log('update_publish', ($ver !== '' ? 'v' . $ver . ' ' : '') . implode('; ', $done));
-            flash_push('ok', 'Published: ' . implode(', ', $done));
+            audit_log('update_publish', 'v' . $ver . ' ' . implode('; ', $done));
+            flash_push('ok', 'Published live: ' . implode(', ', $done));
         }
         if ($errs) flash_push('err', 'Upload issues: ' . implode('; ', $errs));
         if (!$done && !$errs) flash_push('err', 'Nothing to publish: set a version or choose a file.');
+        post_redirect($self, 'updates');
+    }
+
+    if ($act === 'release_save') {
+        $id = max(0, (int)($_POST['id'] ?? 0));
+        $ver = release_norm_version((string)($_POST['version'] ?? ''));
+        $ffList = release_parse_ff((string)($_POST['ff_versions'] ?? ''));
+        $changelog = substr(trim((string)($_POST['changelog'] ?? '')), 0, 1000);
+        $makeLive = !empty($_POST['make_live']);
+        if ($ver === '') {
+            flash_push('err', 'Release version is required.');
+            post_redirect($self, 'updates');
+        }
+        if (!$ffList) {
+            flash_push('err', 'Add at least one supported Free Fire version.');
+            post_redirect($self, 'updates');
+        }
+        $ffCsv = implode(', ', $ffList);
+        $now = time();
+        if ($id > 0) {
+            $st = db()->prepare('SELECT * FROM releases WHERE id = ?');
+            $st->execute([$id]);
+            $row = $st->fetch();
+            if (!$row) {
+                flash_push('err', 'Release not found.');
+                post_redirect($self, 'updates');
+            }
+            $wasLive = (int)$row['live'] === 1;
+            $status = $wasLive ? 'active' : (($row['status'] ?? 'active') === 'paused' ? 'paused' : 'active');
+            if ($makeLive) $status = 'active';
+            db()->prepare('UPDATE releases SET version = ?, ff_versions = ?, changelog = ?, updated_at = ?, status = ? WHERE id = ?')
+                ->execute([$ver, $ffCsv, $changelog, $now, $status, $id]);
+            if ($makeLive) {
+                $ok = release_set_live($id);
+                flash_push($ok ? 'ok' : 'err', $ok ? 'Saved v' . $ver . ' and set it live.' : 'Saved, but could not write loopix.version / loopix.ffversions.');
+            } elseif ($wasLive) {
+                $ok = release_write_files($ver, $ffCsv);
+                flash_push($ok ? 'ok' : 'err', $ok ? 'Saved live release v' . $ver . ' (served immediately).' : 'Saved, but could not write loopix.version / loopix.ffversions.');
+            } else {
+                flash_push('ok', 'Saved release v' . $ver . '.');
+            }
+            audit_log('release_edit', '#' . $id . ' v' . $ver . ($makeLive ? ' (live)' : ''));
+        } else {
+            db()->prepare('INSERT INTO releases (version, ff_versions, changelog, files_json, created_at, updated_at, status, live) VALUES (?, ?, ?, ?, ?, ?, \'active\', 0)')
+                ->execute([$ver, $ffCsv, $changelog, json_encode(release_files_snapshot(), JSON_UNESCAPED_SLASHES), $now, $now]);
+            $newId = (int)db()->lastInsertId();
+            if ($makeLive) {
+                $ok = release_set_live($newId);
+                flash_push($ok ? 'ok' : 'err', $ok ? 'Added release v' . $ver . ' and set it live.' : 'Added release, but could not write loopix.version / loopix.ffversions.');
+            } else {
+                flash_push('ok', 'Added release v' . $ver . ' (not live).');
+            }
+            audit_log('release_add', '#' . $newId . ' v' . $ver . ($makeLive ? ' (live)' : ''));
+        }
+        post_redirect($self, 'updates');
+    }
+
+    if ($act === 'release_op') {
+        $id = (int)($_POST['id'] ?? 0);
+        $op = (string)($_POST['op'] ?? '');
+        $st = db()->prepare('SELECT * FROM releases WHERE id = ?');
+        $st->execute([$id]);
+        $row = $st->fetch();
+        if (!$row) {
+            flash_push('err', 'Release not found.');
+            post_redirect($self, 'updates');
+        }
+        $ver = (string)$row['version'];
+        $wasLive = (int)$row['live'] === 1;
+        $now = time();
+        switch ($op) {
+            case 'make_live':
+                $ok = release_set_live($id);
+                audit_log('release_live', '#' . $id . ' v' . $ver);
+                flash_push($ok ? 'ok' : 'err', $ok ? 'v' . $ver . ' is now live (loopix.version + loopix.ffversions updated).' : 'Could not write loopix.version / loopix.ffversions.');
+                break;
+            case 'pause':
+                if (($row['status'] ?? 'active') === 'paused') {
+                    flash_push('err', 'v' . $ver . ' is already paused.');
+                    break;
+                }
+                db()->prepare("UPDATE releases SET status = 'paused', live = 0, updated_at = ? WHERE id = ?")->execute([$now, $id]);
+                if ($wasLive) {
+                    $msg = release_promote_after($id);
+                    flash_push('ok', 'Paused v' . $ver . ' — ' . $msg . '.');
+                    audit_log('release_pause', '#' . $id . ' v' . $ver . ' (was live)');
+                } else {
+                    flash_push('ok', 'Paused v' . $ver . '.');
+                    audit_log('release_pause', '#' . $id . ' v' . $ver);
+                }
+                break;
+            case 'resume':
+                if (($row['status'] ?? 'active') !== 'paused') {
+                    flash_push('err', 'v' . $ver . ' is already active.');
+                    break;
+                }
+                db()->prepare("UPDATE releases SET status = 'active', updated_at = ? WHERE id = ?")->execute([$now, $id]);
+                $liveId = (int)db()->query('SELECT id FROM releases WHERE live = 1 LIMIT 1')->fetchColumn();
+                if ($liveId <= 0) {
+                    release_set_live($id);
+                    flash_push('ok', 'Resumed v' . $ver . ' and set it live.');
+                } else {
+                    flash_push('ok', 'Resumed v' . $ver . ' (available, not live).');
+                }
+                audit_log('release_resume', '#' . $id . ' v' . $ver);
+                break;
+            case 'delete':
+                db()->prepare('DELETE FROM releases WHERE id = ?')->execute([$id]);
+                if ($wasLive) {
+                    $msg = release_promote_after($id);
+                    flash_push('ok', 'Deleted release v' . $ver . ' — ' . $msg . '.');
+                } else {
+                    flash_push('ok', 'Deleted release v' . $ver . ' (runtime files untouched).');
+                }
+                audit_log('release_delete', '#' . $id . ' v' . $ver . ($wasLive ? ' (was live)' : ''));
+                break;
+            default:
+                flash_push('err', 'Unknown release action.');
+                break;
+        }
         post_redirect($self, 'updates');
     }
 
@@ -682,7 +796,12 @@ if ($page === 'audit') {
 }
 
 $releases = [];
-try { $releases = db()->query('SELECT * FROM releases ORDER BY id DESC LIMIT 20')->fetchAll(); } catch (Throwable $e) {}
+$liveRelease = null;
+try {
+    $releases = db()->query('SELECT * FROM releases ORDER BY id DESC LIMIT 50')->fetchAll();
+    $lr = db()->query('SELECT * FROM releases WHERE live = 1 ORDER BY id DESC LIMIT 1')->fetch();
+    $liveRelease = is_array($lr) ? $lr : null;
+} catch (Throwable $e) {}
 
 $curVer = trim((string)@file_get_contents(LOOPIX_UPLOAD_DIR . '/loopix.version'));
 $ffVersions = ff_supported_versions();
@@ -737,7 +856,7 @@ $serverSoftware = (string)($_SERVER['SERVER_SOFTWARE'] ?? 'PHP built-in / CLI');
 $pageTitles = [
     'dashboard' => ['Dashboard', 'License server, online updates and live client control at a glance.'],
     'keys' => ['License Keys', 'Generate keys, bind or release devices, extend, ban and export.'],
-    'updates' => ['Online Updates', 'Publish the loader runtime, supported Free Fire versions and release notes.'],
+    'updates' => ['Online Updates', 'Manage releases, switch the live version, pause updates and upload sealed runtime files.'],
     'maintenance' => ['Maintenance', 'Two independent kill switches: loader/login maintenance and cheat menu maintenance.'],
     'socials' => ['Social Links', 'Links published to the loader and shown in the in-game Profile menu.'],
     'announcements' => ['Announcements', 'Global notice delivered to loaders through the public remote config.'],

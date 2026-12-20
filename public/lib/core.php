@@ -58,7 +58,10 @@ function db(): PDO {
         ff_versions TEXT NOT NULL DEFAULT '',
         changelog TEXT NOT NULL DEFAULT '',
         files_json TEXT NOT NULL DEFAULT '{}',
-        created_at INTEGER NOT NULL
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL DEFAULT 0,
+        status TEXT NOT NULL DEFAULT 'active',
+        live INTEGER NOT NULL DEFAULT 0
     )");
     $pdo->exec("CREATE TABLE IF NOT EXISTS audit_log (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -79,7 +82,127 @@ function db(): PDO {
         expires_at INTEGER NOT NULL
     )");
     $pdo->exec("CREATE INDEX IF NOT EXISTS idx_sessions_expires ON sessions(expires_at)");
+    releases_migrate($pdo);
     return $pdo;
+}
+
+/**
+ * Upgrade older installs: add release manager columns (status/updated_at/live) and mark
+ * the release matching the currently served loopix.version as live.
+ */
+function releases_migrate(?PDO $pdo = null): void {
+    static $done = false;
+    if ($done) return;
+    $done = true;
+    if (!$pdo instanceof PDO) $pdo = db();
+    try {
+        $cols = [];
+        foreach ($pdo->query('PRAGMA table_info(releases)') as $c) $cols[(string)$c['name']] = true;
+        if (!isset($cols['updated_at'])) $pdo->exec("ALTER TABLE releases ADD COLUMN updated_at INTEGER NOT NULL DEFAULT 0");
+        if (!isset($cols['status'])) $pdo->exec("ALTER TABLE releases ADD COLUMN status TEXT NOT NULL DEFAULT 'active'");
+        if (!isset($cols['live'])) $pdo->exec("ALTER TABLE releases ADD COLUMN live INTEGER NOT NULL DEFAULT 0");
+        $liveCount = (int)$pdo->query('SELECT COUNT(*) FROM releases WHERE live = 1')->fetchColumn();
+        if ($liveCount === 0) {
+            $cur = trim((string)@file_get_contents(LOOPIX_UPLOAD_DIR . '/loopix.version'));
+            if ($cur !== '') {
+                $st = $pdo->prepare('SELECT id FROM releases WHERE version = ? ORDER BY id DESC LIMIT 1');
+                $st->execute([$cur]);
+                $id = (int)$st->fetchColumn();
+                if ($id <= 0) $id = (int)$pdo->query('SELECT id FROM releases ORDER BY id DESC LIMIT 1')->fetchColumn();
+                if ($id > 0) $pdo->prepare('UPDATE releases SET live = 1, status = \'active\' WHERE id = ?')->execute([$id]);
+            }
+        }
+    } catch (Throwable $e) {
+    }
+}
+
+/** Atomic file write used for loopix.version / loopix.ffversions. */
+function write_text_atomic(string $path, string $content): bool {
+    $tmp = $path . '.new';
+    if (@file_put_contents($tmp, $content) === false) return false;
+    @chmod($tmp, 0644);
+    if (!@rename($tmp, $path)) {
+        @unlink($tmp);
+        return false;
+    }
+    @chmod($path, 0644);
+    return true;
+}
+
+/**
+ * Rewrite the public loopix.version + loopix.ffversions pair. Empty version/FF list
+ * takes updates offline (loader update check fails with "empty version manifest").
+ */
+function release_write_files(string $version, string $ffCsv): bool {
+    $version = trim($version);
+    $ff = [];
+    foreach (preg_split('/[\s,;]+/', $ffCsv) ?: [] as $fv) {
+        $fv = preg_replace('/[^A-Za-z0-9._+-]/', '', trim($fv));
+        if ($fv !== '') $ff[] = substr($fv, 0, 48);
+    }
+    $ff = array_values(array_unique($ff));
+    $okV = write_text_atomic(LOOPIX_UPLOAD_DIR . '/loopix.version', $version === '' ? '' : $version . "\n");
+    $okF = write_text_atomic(LOOPIX_UPLOAD_DIR . '/loopix.ffversions', $ff ? implode("\n", $ff) . "\n" : '');
+    return $okV && $okF;
+}
+
+/** Current sealed runtime snapshot stored on a release row. */
+function release_files_snapshot(): array {
+    $vmeta = vault_meta();
+    $snap = [];
+    foreach (vault_files() as $f) {
+        $m = $vmeta[$f] ?? null;
+        if (is_array($m) && (int)$m['sealed_size'] > 0) {
+            $snap[$f] = [
+                'size' => (int)$m['sealed_size'],
+                'sha256' => (string)$m['sha256'],
+                'encrypted' => true,
+            ];
+        }
+    }
+    return $snap;
+}
+
+/** Make one release live (or take updates offline with $id = 0). */
+function release_set_live(int $id): bool {
+    $pdo = db();
+    $pdo->exec('UPDATE releases SET live = 0');
+    if ($id <= 0) {
+        release_write_files('', '');
+        return true;
+    }
+    $pdo->prepare("UPDATE releases SET live = 1, status = 'active', updated_at = ? WHERE id = ?")
+        ->execute([time(), $id]);
+    $st = $pdo->prepare('SELECT * FROM releases WHERE id = ?');
+    $st->execute([$id]);
+    $row = $st->fetch();
+    if (!$row) {
+        $pdo->exec('UPDATE releases SET live = 0');
+        release_write_files('', '');
+        return false;
+    }
+    return release_write_files((string)$row['version'], (string)$row['ff_versions']);
+}
+
+/**
+ * After the live release is paused/deleted: promote the newest remaining active release,
+ * or take updates offline when none is left.
+ */
+function release_promote_after(int $skipId): string {
+    $pdo = db();
+    $st = $pdo->prepare("SELECT * FROM releases WHERE id != ? AND status = 'active' ORDER BY id DESC LIMIT 1");
+    $st->execute([$skipId]);
+    $next = $st->fetch();
+    if ($next) {
+        $pdo->exec('UPDATE releases SET live = 0');
+        $pdo->prepare('UPDATE releases SET live = 1, updated_at = ? WHERE id = ?')
+            ->execute([time(), (int)$next['id']]);
+        release_write_files((string)$next['version'], (string)$next['ff_versions']);
+        return 'v' . $next['version'] . ' is now live';
+    }
+    $pdo->exec('UPDATE releases SET live = 0');
+    release_write_files('', '');
+    return 'no active release left — updates are paused until you resume or add one';
 }
 
 function setting_get(string $k, string $def = ''): string {

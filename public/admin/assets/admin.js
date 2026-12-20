@@ -223,6 +223,35 @@
         syncPreview();
     }
 
+    // ------------------------------------------------------------ dialogs (release manager etc.)
+    document.addEventListener('click', function (e) {
+        var t = e.target;
+        if (!t || !t.closest) return;
+        var opener = t.closest('[data-open-dialog]');
+        if (opener) {
+            var dlg = document.getElementById(opener.getAttribute('data-open-dialog') || '');
+            if (dlg) {
+                if (dlg.open) return;
+                if (typeof dlg.showModal === 'function') dlg.showModal();
+                else dlg.setAttribute('open', '');
+            }
+            return;
+        }
+        var closer = t.closest('[data-close-dialog]');
+        if (closer) {
+            var d = closer.closest('dialog');
+            if (d) {
+                if (typeof d.close === 'function') d.close();
+                else d.removeAttribute('open');
+            }
+        }
+    });
+    $$('dialog.modal').forEach(function (d) {
+        d.addEventListener('click', function (e) {
+            if (e.target === d && typeof d.close === 'function') d.close();
+        });
+    });
+
     // ------------------------------------------------------------ form double-submit guard
     $$('form').forEach(function (form) {
         if (form.method && form.method.toLowerCase() === 'post' && form.id !== 'socialForm') {
