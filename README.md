@@ -131,7 +131,7 @@ sealed in `storage/vault/<name>.lpv` and delivered through `/api/runtime.php`.
 
 - **Admin panel:** **Online Updates** → publish a version and upload the files; uploads are
 validated then sealed server-side, and release snapshots record `encrypted: true`.
-### Admin panel upload guide (current build: loader v2.0.3, driver v1.1.0)
+### Admin panel upload guide (current build: loader v2.0.3, driver v1.1.1)
 
 1. Open `https://<domain>/admin/` -> **Online Updates**.
 2. Under **Publish update**:
@@ -144,16 +144,18 @@ validated then sealed server-side, and release snapshots record `encrypted: true
    - **Or use the individual boxes:**
    - **lpxctl** <- `loopix-online/runtime/dist/lpxctl` (85,384 B, ELF, `sha256 bfbb301eaa450fd0...`)
    - **netd_helper** <- `loopix-online/runtime/dist/netd_helper` (294,912 B, ELF, `sha256 2bd8bbfd5ce97b25...`)
-   - **msm_dma.ko** <- `loopix-online/runtime/dist/msm_dma.ko` (39,496 B, ELF relocatable, `sha256 84e59172922fe2ec...`)
+   - **msm_dma.ko** <- `loopix-online/runtime/dist/msm_dma.ko` (40,440 B, ELF relocatable, `sha256 9ed99206b75411aa...`) — rebuilt with NDK clang so it has zero GOT/PIC relocations (the phone's arm64 module loader rejects `R_AARCH64_ADR_GOT_PAGE`/`LD64_GOT_LO12_NC`). If an older `msm_dma.ko` is already sealed, select only this file and click **Publish release**; version/FF fields stay prefilled.
    - Leave **loopixClient.sh (legacy)** empty (only for old loaders).
 4. Click **Publish release**. The panel validates each ELF, seals it with AES-256-GCM, writes
    `storage/vault/<name>.lpv`, updates `loopix.version` / `loopix.ffversions` and records the
    release snapshot. The Runtime files table should show all three as `LPX1 sealed` and no
    plaintext "open" links. It displays the **sealed** blob sizes (upload size + 32 B LPX1
-   envelope): `lpxctl` 85,416 B, `netd_helper` 294,944 B, `msm_dma.ko` 39,528 B.
-5. Install the matching APKs on the phone: `loopix-loader/dist/loopix-loader.apk` (v2.0.3,
-   versionCode 5) and `loopix-driver/dist/loopix-driver.apk` (v1.1.0, versionCode 2). The loader
-   ships a sealed embedded `lpxctl` fallback; publishing online keeps fresh installs in sync.
+   envelope): `lpxctl` 85,416 B, `netd_helper` 294,944 B, `msm_dma.ko` 40,472 B.
+5. Install/update the matching APKs on the phone: `loopix-loader/dist/loopix-loader.apk` (v2.0.3,
+   versionCode 5) and `loopix-driver/dist/loopix-driver.apk` (v1.1.1, versionCode 3, 627,770 B,
+   `sha256 6eb278466ee229a8...`). The loader carries a sealed embedded `lpxctl` fallback and the
+   driver a sealed embedded `msm_dma.ko` fallback, so both work even before the online files are
+   re-published; publishing keeps fresh installs in sync.
 6. Re-sealing is automatic on upload. If sealing from CLI instead, use the `deploy/seal_cli.php`
    commands below with the same three files (`lpxctl`, `netd_helper`, `msm_dma.ko`).
 - **CLI** (`deploy/seal_cli.php`):
