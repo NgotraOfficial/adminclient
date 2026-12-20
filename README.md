@@ -13,7 +13,8 @@ No Composer, no framework, no external assets, no build step.
 - **License Keys** — generate `LOOP-XXXX-XXXX-XXXX-XXXX` keys, plans, expiry, search/filter,
   ban/unban, HWID/IP unbind, extend, notes, CSV export
 - **Online Updates** — publish loader version + supported Free Fire Max versions, upload and
-  seal runtime artifacts into the encrypted vault, release history
+  seal runtime artifacts (`lpxctl`, `netd_helper`, `msm_dma.ko`, legacy `loopixClient.sh`)
+  into the encrypted vault, release history
 - **Maintenance** — independent kill switches for loader/login and the in-game cheat menu
 - **Social Links** — up to 12 links (icon, label, handle, URL, enabled, reorder)
 - **Announcements** — global notice with style, expiry and live preview
@@ -125,20 +126,27 @@ Environment overrides for `setup.sh`: `LOOPIX_DIR` (default `/opt/adminclient`),
 
 ## Publishing runtime artifacts
 
-Runtime files (`loopixClient.sh`, `netd_helper`, `msm_dma.ko`) are only stored sealed in
-`storage/vault/<name>.lpv` and delivered through `/api/runtime.php`.
+Runtime files (`lpxctl`, `netd_helper`, `msm_dma.ko`; legacy `loopixClient.sh`) are only stored
+sealed in `storage/vault/<name>.lpv` and delivered through `/api/runtime.php`.
 
 - **Admin panel:** **Online Updates** → publish a version and upload the files; uploads are
 validated then sealed server-side, and release snapshots record `encrypted: true`.
 - **CLI** (`deploy/seal_cli.php`):
 
 ```bash
-php deploy/seal_cli.php seal <webroot> loopixClient.sh runtime/script/loopixClient.sh
-php deploy/seal_cli.php seal <webroot> netd_helper runtime/dist/netd_helper
-php deploy/seal_cli.php seal <webroot> msm_dma.ko runtime/dist/msm_dma.ko
+php deploy/seal_cli.php seal <webroot> lpxctl loopix-online/runtime/dist/lpxctl
+php deploy/seal_cli.php seal <webroot> netd_helper loopix-online/runtime/dist/netd_helper
+php deploy/seal_cli.php seal <webroot> msm_dma.ko loopix-online/runtime/dist/msm_dma.ko
+php deploy/seal_cli.php seal <webroot> loopixClient.sh runtime/script/loopixClient.sh   # legacy
 php deploy/seal_cli.php migrate <webroot>   # seal + remove legacy plaintext files
 php deploy/seal_cli.php list <webroot>      # sealed size + sha256
 ```
+
+`lpxctl` is the native loader controller (static ARM64 ELF, built from
+`loopix-online/runtime/script/lpxctl.c` with `build_lpxctl.sh`). The current loader ships the
+same controller as a sealed in-APK asset (`assets/lpxctl.lpv`) and decrypts it in memory, so it
+works even before the hub publishes `lpxctl`; publishing it here enables fresh online updates.
+`loopixClient.sh` remains accepted only for older installed loaders.
 
 ## API
 
@@ -149,7 +157,7 @@ php deploy/seal_cli.php list <webroot>      # sealed size + sha256
 | `GET /api/manifest.php` | public | Version + sealed vault metadata + required auth per file |
 | `GET /api/runtime.php?f=<name>` | session or driver header | Sealed AES-256-GCM blob (`X-Loopix-Envelope: LPX1-AES-256-GCM`) |
 
-- `loopixClient.sh`, `netd_helper`: require `X-Loopix-Key`, `X-Loopix-Hwid`, `X-Loopix-Session`
+- `lpxctl`, `loopixClient.sh`, `netd_helper`: require `X-Loopix-Key`, `X-Loopix-Hwid`, `X-Loopix-Session`
 - `msm_dma.ko`: requires `X-Loopix-Client: loopix-driver/1`
 - Errors: `401` invalid/expired session, `403` missing driver header, `404` unknown/unpublished
 
@@ -158,6 +166,9 @@ php deploy/seal_cli.php list <webroot>      # sealed size + sha256
 - Envelope: `"LPX1"` (4) | nonce (12, random per seal) | ciphertext | GCM tag (16), AES-256-GCM
 - Key is shared with the loader/driver APKs (`CryptoBox.java`); rotate in `lib/vault.php` and
   both APKs, then re-seal and re-upload.
+- `vault_files()` allow-list: `lpxctl`, `loopixClient.sh` (legacy), `netd_helper`, `msm_dma.ko`.
+  Plaintext copies of any of these are skipped while copying `public/`, denied with 404 by nginx
+  and ignored by git.
 - Metadata (`sealed_size`, sealed `sha256`, `updated_at`) is stored in the `settings` table.
 - Legacy plaintext files left in the web root are sealed and unlinked automatically on admin
   load, manifest and runtime requests.

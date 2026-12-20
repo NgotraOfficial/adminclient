@@ -93,6 +93,6 @@ foreach ($backups as $b) $backupTotal += (int)$b['size'];
         <div class="health-item"><span class="muted small">Server software</span><b class="small"><?= h($serverSoftware) ?></b></div>
         <div class="health-item"><span class="muted small">PHP version</span><b class="small"><?= h(PHP_VERSION) ?></b></div>
         <div class="health-item"><span class="muted small">Loader version</span><b class="small mono">v<?= h($curVer !== '' ? $curVer : '0') ?></b></div>
-        <div class="health-item"><span class="muted small">Runtime files</span><b class="small"><?= ($upFiles['loopixClient.sh'] && $upFiles['netd_helper'] && $upFiles['msm_dma.ko']) ? '<span class="badge ok">All present</span>' : '<span class="badge bad">Missing</span>' ?></b></div>
+        <div class="health-item"><span class="muted small">Runtime files</span><b class="small"><?= ($upFiles['lpxctl'] && $upFiles['netd_helper'] && $upFiles['msm_dma.ko']) ? '<span class="badge ok">All present</span>' : '<span class="badge bad">Missing</span>' ?></b></div>
     </div>
 </div>

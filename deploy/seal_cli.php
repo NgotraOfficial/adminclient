@@ -7,7 +7,7 @@
 //   php seal_cli.php migrate <webroot>
 //   php seal_cli.php list    <webroot>
 //
-// <name> must be one of: loopixClient.sh, netd_helper, msm_dma.ko
+// <name> must be one of: lpxctl, loopixClient.sh, netd_helper, msm_dma.ko
 // Scripts must start with "#!"; binaries must start with the ELF magic "\x7fELF".
 // Exit codes: 0 ok, 1 error.
 

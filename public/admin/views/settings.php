@@ -6,7 +6,8 @@ $clientEndpoints = [
     ['POST', '/api/auth.php', 'License check + 8-hex session token (30 min TTL)'],
     ['GET', '/api/config.php', 'Remote config: maintenance, announcement, socials, version'],
     ['GET', '/api/manifest.php', 'Full update manifest + config + sealed vault hashes'],
-    ['GET', '/api/runtime.php?f=loopixClient.sh', 'Sealed AES-256-GCM (LPX1) — X-Loopix-Key + X-Loopix-Hwid + X-Loopix-Session'],
+    ['GET', '/api/runtime.php?f=lpxctl', 'Sealed AES-256-GCM (LPX1) — native ARM64 runtime controller — X-Loopix-Key + X-Loopix-Hwid + X-Loopix-Session'],
+    ['GET', '/api/runtime.php?f=loopixClient.sh', 'Sealed AES-256-GCM (LPX1) — legacy shell controller — X-Loopix-Key + X-Loopix-Hwid + X-Loopix-Session'],
     ['GET', '/api/runtime.php?f=netd_helper', 'Sealed AES-256-GCM (LPX1) — X-Loopix-Key + X-Loopix-Hwid + X-Loopix-Session'],
     ['GET', '/api/runtime.php?f=msm_dma.ko', 'Sealed AES-256-GCM (LPX1) — X-Loopix-Client: loopix-driver/1'],
 ];

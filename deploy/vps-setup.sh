@@ -15,7 +15,7 @@
 # What it does:
 #   - installs nginx + PHP-FPM + PDO SQLite + sqlite3
 #   - copies public/ to the web root (never copies storage/loopix.sqlite)
-#   - seals runtime files (loopixClient.sh, netd_helper, msm_dma.ko) with
+#   - seals runtime files (lpxctl, loopixClient.sh, netd_helper, msm_dma.ko) with
 #     AES-256-GCM into storage/vault/*.lpv and removes any plaintext copy
 #   - writes a hardened nginx site (denies storage/, lib/, admin/views/, *.lpv,
 #     plaintext runtime paths, dotfiles, databases, logs, backups)
@@ -360,7 +360,7 @@ for item in "$SRC_PUBLIC"/*; do
     name="$(basename "$item")"
     [ "$name" = "storage" ] && continue
     case "$name" in
-        loopixClient.sh|netd_helper|msm_dma.ko) continue ;; # never copy plaintext runtime files
+        loopixClient.sh|lpxctl|netd_helper|msm_dma.ko) continue ;; # never copy plaintext runtime files
     esac
     cp -a "$item" "$WEBROOT/"
 done
@@ -391,6 +391,12 @@ fi
 # storage/vault/<name>.lpv (LPX1 envelope, AES-256-GCM) and only delivered through
 # /api/runtime.php with a license session (or driver client header).
 log "Sealing runtime artifacts into the AES-256-GCM vault..."
+if [ -f "$SRC_RUNTIME/dist/lpxctl" ]; then
+    php "$SEAL_CLI" seal "$WEBROOT" lpxctl "$SRC_RUNTIME/dist/lpxctl" \
+        || die "Failed to seal lpxctl"
+else
+    warn "runtime/dist/lpxctl not found in the checkout (the loader uses its sealed APK asset)"
+fi
 if [ -f "$SRC_RUNTIME/script/loopixClient.sh" ]; then
     php "$SEAL_CLI" seal "$WEBROOT" loopixClient.sh "$SRC_RUNTIME/script/loopixClient.sh" \
         || die "Failed to seal loopixClient.sh"
@@ -411,7 +417,7 @@ else
 fi
 # Upgrade path: seal + remove any legacy plaintext runtime files left in the web root.
 php "$SEAL_CLI" migrate "$WEBROOT" || true
-rm -f "$WEBROOT/loopixClient.sh" "$WEBROOT/netd_helper" "$WEBROOT/msm_dma.ko"
+rm -f "$WEBROOT/loopixClient.sh" "$WEBROOT/lpxctl" "$WEBROOT/netd_helper" "$WEBROOT/msm_dma.ko"
 
 # Permissions: storage (DB, backups, vault) owned by PHP-FPM; webroot directory writable
 # so the admin panel can publish loopix.version / loopix.ffversions via rename.
@@ -554,6 +560,7 @@ server {
 
     # Plaintext runtime artifacts are never served (sealed in storage/vault, see /api/runtime.php)
     location = /loopixClient.sh { return 404; }
+    location = /lpxctl { return 404; }
     location = /netd_helper { return 404; }
     location = /msm_dma.ko { return 404; }
     location ~* \.lpv$ { return 404; }
@@ -636,6 +643,7 @@ server {
 
     # Plaintext runtime artifacts are never served (sealed in storage/vault, see /api/runtime.php)
     location = /loopixClient.sh { return 404; }
+    location = /lpxctl { return 404; }
     location = /netd_helper { return 404; }
     location = /msm_dma.ko { return 404; }
     location ~* \.lpv$ { return 404; }
@@ -876,7 +884,7 @@ cat <<SUMMARY
  Landing     : $SCHEME://$DOMAIN/
  Remote cfg  : $SCHEME://$DOMAIN/api/config.php
  Manifest    : $SCHEME://$DOMAIN/api/manifest.php
- Runtime     : $SCHEME://$DOMAIN/api/runtime.php?f=<loopixClient.sh|netd_helper|msm_dma.ko>
+ Runtime     : $SCHEME://$DOMAIN/api/runtime.php?f=<lpxctl|loopixClient.sh|netd_helper|msm_dma.ko>
  Transport   : $([ "$TLS_ON" -eq 1 ] && echo "HTTPS hardened (TLS 1.2/1.3, HSTS, OCSP)" || echo "HTTP only — re-run with --email to enable hardened HTTPS")
  Cloudflare  : $CF_LINE
  Runtime     : AES-256-GCM sealed vault (storage/vault/*.lpv); never served in plaintext
@@ -904,8 +912,9 @@ cat <<SUMMARY
 --------------------------------------------------------------------------------
 Next steps
   1. Open $SCHEME://$DOMAIN/admin/ and log in.
-  2. Online Updates -> publish version / upload loopixClient.sh, netd_helper,
-     msm_dma.ko (uploads are validated and sealed into storage/vault automatically).
+  2. Online Updates -> publish version / upload lpxctl, netd_helper, msm_dma.ko
+     (uploads are validated and sealed into storage/vault automatically;
+     loopixClient.sh is still accepted as the legacy controller).
 SUMMARY
 if [ "$CF_ON" -eq 1 ]; then
 cat <<SUMMARY

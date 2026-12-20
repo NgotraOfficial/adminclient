@@ -3,6 +3,7 @@ public/storage/*
 !public/storage/.htaccess
 public/loopix.version
 public/loopixClient.sh
+public/lpxctl
 public/netd_helper
 public/msm_dma.ko
 

@@ -1,8 +1,8 @@
 <?php
 // Loopix Client gated runtime artifact delivery -- sealed (AES-256-GCM, "LPX1") blobs only.
 //
-// GET /api/runtime.php?f=loopixClient.sh|netd_helper|msm_dma.ko
-//   loopixClient.sh, netd_helper : require valid license-session headers
+// GET /api/runtime.php?f=lpxctl|loopixClient.sh|netd_helper|msm_dma.ko
+//   lpxctl, loopixClient.sh, netd_helper : require valid license-session headers
 //       X-Loopix-Key, X-Loopix-Hwid, X-Loopix-Session (from POST /api/auth.php)
 //   msm_dma.ko                   : require X-Loopix-Client: loopix-driver/<ver>
 //       (the separate driver APK has no license login)

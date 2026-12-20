@@ -2,7 +2,7 @@
 // Loopix Client admin -- online updates / releases.
 if (!defined('LOOPIX')) { http_response_code(403); exit('Forbidden'); }
 $csrf = csrf_token();
-$allPresent = $upFiles['loopixClient.sh'] && $upFiles['netd_helper'] && $upFiles['msm_dma.ko'];
+$allPresent = $upFiles['lpxctl'] && $upFiles['netd_helper'] && $upFiles['msm_dma.ko'];
 ?>
 <?php if (!$allPresent): ?>
 <div class="alert warn">
@@ -110,9 +110,14 @@ $allPresent = $upFiles['loopixClient.sh'] && $upFiles['netd_helper'] && $upFiles
             <textarea class="input" id="pubLog" name="changelog" rows="3" maxlength="1000" placeholder="What changed in this release?"></textarea>
         </div>
         <div>
-            <label class="fl" for="pubScript">loopixClient.sh</label>
+            <label class="fl" for="pubCtl">lpxctl</label>
+            <input class="input file" id="pubCtl" type="file" name="file_ctl">
+            <div class="field-hint">Static ARM64 ELF (native runtime controller; optional — loader has a sealed fallback).</div>
+        </div>
+        <div>
+            <label class="fl" for="pubScript">loopixClient.sh <span class="muted small">(legacy)</span></label>
             <input class="input file" id="pubScript" type="file" name="file_script" accept=".sh,text/x-shellscript">
-            <div class="field-hint">Shell script, must start with <code>#!</code>.</div>
+            <div class="field-hint">Legacy shell script for older loaders, must start with <code>#!</code>.</div>
         </div>
         <div>
             <label class="fl" for="pubDaemon">netd_helper</label>

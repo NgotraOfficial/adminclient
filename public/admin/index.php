@@ -348,6 +348,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
             }
         }
         $map = [
+            'file_ctl' => ['lpxctl', 'elf'],
             'file_script' => ['loopixClient.sh', 'script'],
             'file_daemon' => ['netd_helper', 'elf'],
             'file_driver' => ['msm_dma.ko', 'elf'],

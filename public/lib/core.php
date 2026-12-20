@@ -7,7 +7,7 @@ define('LOOPIX_ROOT', dirname(__DIR__));
 define('LOOPIX_STORAGE', LOOPIX_ROOT . '/storage');
 define('LOOPIX_BACKUP_DIR', LOOPIX_STORAGE . '/backups');
 define('LOOPIX_DB', LOOPIX_STORAGE . '/loopix.sqlite');
-define('LOOPIX_UPLOAD_DIR', LOOPIX_ROOT); // loopix.version, loopixClient.sh, netd_helper, msm_dma.ko live here (docroot)
+define('LOOPIX_UPLOAD_DIR', LOOPIX_ROOT); // loopix.version, loopix.ffversions and legacy plaintext runtime names live here (docroot)
 define('LOOPIX_APP_PACKAGE', 'com.loopix.ffoverlay');
 require_once __DIR__ . '/vault.php';
 
@@ -68,8 +68,8 @@ function db(): PDO {
         detail TEXT NOT NULL DEFAULT ''
     )");
     $pdo->exec("CREATE INDEX IF NOT EXISTS idx_audit_ts ON audit_log(ts)");
-    // License sessions issued by /api/auth.php; required by /api/runtime.php (loopixClient.sh,
-    // netd_helper) and written as the loader<->daemon session token.
+    // License sessions issued by /api/auth.php; required by /api/runtime.php (lpxctl,
+    // loopixClient.sh, netd_helper) and written as the loader<->daemon session token.
     $pdo->exec("CREATE TABLE IF NOT EXISTS sessions (
         token TEXT PRIMARY KEY,
         key_code TEXT NOT NULL,

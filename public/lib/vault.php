@@ -1,10 +1,10 @@
 <?php
 // Loopix Client runtime vault -- AES-256-GCM sealed artifacts ("LPX1" envelope).
 //
-// Runtime files (loopixClient.sh, netd_helper, msm_dma.ko) are never stored or served in
-// plaintext. They live encrypted in storage/vault/<name>.lpv and are delivered only through
-// /api/runtime.php (license-session gated) over HTTPS. The loader / driver decrypt in memory
-// with the matching key in CryptoBox.java.
+// Runtime files (lpxctl, netd_helper, msm_dma.ko; legacy loopixClient.sh) are never stored or
+// served in plaintext. They live encrypted in storage/vault/<name>.lpv and are delivered only
+// through /api/runtime.php (license-session gated) over HTTPS. The loader / driver decrypt in
+// memory with the matching key in CryptoBox.java.
 //
 // Envelope layout:  "LPX1" (4 bytes) | nonce (12 bytes) | ciphertext (N bytes) | GCM tag (16 bytes)
 if (!defined('LOOPIX')) { http_response_code(403); exit('Forbidden'); }
@@ -16,7 +16,9 @@ define('LOOPIX_VAULT_KEY_B64', 'H35GqqXhRLnrr11NUa2UKmShnrP66Eid28+5AHlbPQU=');
 define('LOOPIX_SESSION_TTL', 1800); // license session validity for runtime downloads (seconds)
 
 function vault_files(): array {
-    return ['loopixClient.sh', 'netd_helper', 'msm_dma.ko'];
+    // lpxctl is the native loader controller (static ARM64 ELF). loopixClient.sh is kept only
+    // so older installed loaders can still fetch their legacy control script.
+    return ['lpxctl', 'loopixClient.sh', 'netd_helper', 'msm_dma.ko'];
 }
 
 function vault_key(): string {
