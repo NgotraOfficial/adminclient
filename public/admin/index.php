@@ -53,25 +53,85 @@ function ts_to_dt_local(int $ts): string {
     return $ts > 0 ? date('Y-m-d\TH:i', $ts) : '';
 }
 
-function upload_one(string $field, string $kind, string $name): array {
-    if (empty($_FILES[$field]) || !is_array($_FILES[$field])) return ['skip', ''];
-    $f = $_FILES[$field];
-    if ((int)($f['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) return ['skip', ''];
-    if ((int)$f['error'] !== UPLOAD_ERR_OK) return ['err', 'upload error code ' . (int)$f['error']];
-    if (!is_uploaded_file($f['tmp_name'])) return ['err', 'invalid upload'];
-    $size = (int)$f['size'];
-    if ($size < 32 || $size > 32 * 1024 * 1024) return ['err', 'invalid size'];
-    $plain = @file_get_contents($f['tmp_name']);
-    if ($plain === false || strlen($plain) !== $size) return ['err', 'cannot read upload'];
+/**
+ * Validate and seal one uploaded runtime file into storage/vault/<name>.lpv.
+ * Returns [status, name, detail] where status is ok | skip | err.
+ */
+function seal_upload_file(string $tmpName, int $errCode, int $size, bool $uploaded, string $kind, string $name): array {
+    if ($errCode === UPLOAD_ERR_NO_FILE) return ['skip', $name, ''];
+    if ($errCode !== UPLOAD_ERR_OK) return ['err', $name, 'upload error code ' . $errCode];
+    if (!$uploaded) return ['err', $name, 'invalid upload'];
+    if ($size < 32 || $size > 32 * 1024 * 1024) return ['err', $name, 'invalid size'];
+    if (!in_array($name, vault_files(), true)) return ['err', $name, 'unknown runtime file'];
+    $plain = @file_get_contents($tmpName);
+    if ($plain === false || strlen($plain) !== $size) return ['err', $name, 'cannot read upload'];
     if ($kind === 'script') {
-        if (substr($plain, 0, 2) !== '#!') return ['err', 'not a shell script (missing #!)'];
+        if (substr($plain, 0, 2) !== '#!') return ['err', $name, 'not a shell script (missing #!)'];
     } else {
-        if (substr($plain, 0, 4) !== "\x7fELF") return ['err', 'not an ELF binary'];
+        if (substr($plain, 0, 4) !== "\x7fELF") return ['err', $name, 'not an ELF binary'];
     }
     // Seal with AES-256-GCM into storage/vault/<name>.lpv; the web-root copy (if any) is removed.
     list($ok, $detail) = vault_seal_named($name, $plain);
-    if (!$ok) return ['err', $detail];
-    return ['ok', $detail . ' sealed'];
+    if (!$ok) return ['err', $name, $detail];
+    return ['ok', $name, $detail . ' sealed'];
+}
+
+function upload_one(string $field, string $kind, string $name): array {
+    if (empty($_FILES[$field]) || !is_array($_FILES[$field])) return ['skip', ''];
+    $f = $_FILES[$field];
+    $tmp = (string)($f['tmp_name'] ?? '');
+    $r = seal_upload_file(
+        $tmp,
+        (int)($f['error'] ?? UPLOAD_ERR_NO_FILE),
+        (int)($f['size'] ?? 0),
+        $tmp !== '' && is_uploaded_file($tmp),
+        $kind,
+        $name
+    );
+    return [$r[0], $r[2]];
+}
+
+/**
+ * Bulk picker: <input type="file" name="file_bulk[]" multiple>. Files are matched by
+ * basename to the runtime allow-list so all artifacts can be selected in one dialog.
+ * Returns list of [status, name, detail].
+ */
+function upload_bulk(string $field): array {
+    $out = [];
+    if (empty($_FILES[$field]) || !is_array($_FILES[$field])) return $out;
+    $f = $_FILES[$field];
+    $names = is_array($f['name'] ?? null) ? $f['name'] : [];
+    $tmps = is_array($f['tmp_name'] ?? null) ? $f['tmp_name'] : [];
+    $errs = is_array($f['error'] ?? null) ? $f['error'] : [];
+    $sizes = is_array($f['size'] ?? null) ? $f['size'] : [];
+    $map = [
+        'lpxctl' => ['lpxctl', 'elf'],
+        'netd_helper' => ['netd_helper', 'elf'],
+        'msm_dma.ko' => ['msm_dma.ko', 'elf'],
+        'loopixclient.sh' => ['loopixClient.sh', 'script'],
+    ];
+    foreach ($names as $i => $orig) {
+        $errCode = (int)($errs[$i] ?? UPLOAD_ERR_NO_FILE);
+        if ($errCode === UPLOAD_ERR_NO_FILE) continue;
+        $base = basename(str_replace('\\', '/', (string)$orig));
+        $key = strtolower($base);
+        if ($base === '' || !isset($map[$key])) {
+            $out[] = ['err', $base !== '' ? $base : 'file', 'unknown filename (expected lpxctl, netd_helper, msm_dma.ko or loopixClient.sh)'];
+            continue;
+        }
+        list($name, $kind) = $map[$key];
+        $tmp = (string)($tmps[$i] ?? '');
+        $r = seal_upload_file(
+            $tmp,
+            $errCode,
+            (int)($sizes[$i] ?? 0),
+            $tmp !== '' && is_uploaded_file($tmp),
+            $kind,
+            $name
+        );
+        $out[] = $r;
+    }
+    return $out;
 }
 
 function backup_create_snapshot(): array {
@@ -353,10 +413,26 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
             'file_daemon' => ['netd_helper', 'elf'],
             'file_driver' => ['msm_dma.ko', 'elf'],
         ];
+        $sealedNow = [];
         foreach ($map as $field => list($name, $kind)) {
             list($status, $detail) = upload_one($field, $kind, $name);
-            if ($status === 'ok') $done[] = $name . ' (' . $detail . ')';
-            elseif ($status === 'err') $errs[] = $name . ': ' . $detail;
+            if ($status === 'ok') {
+                $done[] = $name . ' (' . $detail . ')';
+                $sealedNow[$name] = true;
+            } elseif ($status === 'err') {
+                $errs[] = $name . ': ' . $detail;
+            }
+        }
+        // Bulk multi-select picker: upload all runtime files in one go (matched by filename).
+        foreach (upload_bulk('file_bulk') as $b) {
+            list($status, $name, $detail) = $b;
+            if ($status === 'ok') {
+                if (isset($sealedNow[$name])) continue; // individual field already sealed it
+                $done[] = $name . ' (' . $detail . ')';
+                $sealedNow[$name] = true;
+            } elseif ($status === 'err') {
+                $errs[] = $name . ': ' . $detail;
+            }
         }
         if ($done) {
             $vmeta = vault_meta();

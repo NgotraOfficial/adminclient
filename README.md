@@ -139,6 +139,9 @@ validated then sealed server-side, and release snapshots record `encrypted: true
    - **Supported Free Fire versions:** `2.135.1` (one per line; add more only if tested)
    - **Changelog / release notes:** e.g. `native lpxctl per-session port, hardened daemon, live driver unload`
 3. Select these three files (exact local paths):
+   - **Fast path:** use **Upload all runtime files at once (multi-select)** and select all three files
+     in one dialog (matched by filename: `lpxctl`, `netd_helper`, `msm_dma.ko`).
+   - **Or use the individual boxes:**
    - **lpxctl** <- `loopix-online/runtime/dist/lpxctl` (85,384 B, ELF, `sha256 bfbb301eaa450fd0...`)
    - **netd_helper** <- `loopix-online/runtime/dist/netd_helper` (294,912 B, ELF, `sha256 2bd8bbfd5ce97b25...`)
    - **msm_dma.ko** <- `loopix-online/runtime/dist/msm_dma.ko` (39,496 B, ELF relocatable, `sha256 84e59172922fe2ec...`)

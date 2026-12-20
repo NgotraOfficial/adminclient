@@ -51,7 +51,7 @@ $allPresent = $upFiles['lpxctl'] && $upFiles['netd_helper'] && $upFiles['msm_dma
         <div class="card-h">
             <div>
                 <div class="card-title"><?= icon('server', 16) ?> Runtime files <span class="badge ok">Sealed</span></div>
-                <div class="card-sub">Encrypted at rest with AES-256-GCM (<code>storage/vault/*.lpv</code>); delivered only through <code>/api/runtime.php</code> with a license session (or driver client header). The loader re-downloads + decrypts them on every LOAD &amp; START.</div>
+                <div class="card-sub">Encrypted at rest with AES-256-GCM (<code>storage/vault/*.lpv</code>); delivered only through <code>/api/runtime.php</code> with a license session (or driver client header). Required by the new system: <code>lpxctl</code>, <code>netd_helper</code>, <code>msm_dma.ko</code>. <code>loopixClient.sh</code> is legacy-only and optional; the driver unload helper <code>mdmactl</code> is embedded sealed in the driver APK and is not served here.</div>
             </div>
         </div>
         <div class="table-wrap">
@@ -75,7 +75,13 @@ $allPresent = $upFiles['lpxctl'] && $upFiles['netd_helper'] && $upFiles['msm_dma
                         <?php endif; ?>
                     </td>
                     <?php else: ?>
-                    <td colspan="3"><span class="badge bad">Missing</span></td>
+                    <td colspan="3">
+                        <?php if ($fname === 'loopixClient.sh'): ?>
+                        <span class="badge">Optional</span>
+                        <?php else: ?>
+                        <span class="badge bad">Missing</span>
+                        <?php endif; ?>
+                    </td>
                     <?php endif; ?>
                 </tr>
                 <?php endforeach; ?>
@@ -109,25 +115,30 @@ $allPresent = $upFiles['lpxctl'] && $upFiles['netd_helper'] && $upFiles['msm_dma
             <label class="fl" for="pubLog">Changelog / release notes</label>
             <textarea class="input" id="pubLog" name="changelog" rows="3" maxlength="1000" placeholder="What changed in this release?"></textarea>
         </div>
+        <div class="span-all">
+            <label class="fl" for="pubBulk">Upload all runtime files at once <span class="muted small">(multi-select)</span></label>
+            <input class="input file" id="pubBulk" type="file" name="file_bulk[]" multiple>
+            <div class="field-hint">Select any combination of <code>lpxctl</code>, <code>netd_helper</code>, <code>msm_dma.ko</code> and legacy <code>loopixClient.sh</code> in one picker. Files are matched by filename, validated and sealed individually; you can also use the individual boxes below.</div>
+        </div>
         <div>
             <label class="fl" for="pubCtl">lpxctl</label>
             <input class="input file" id="pubCtl" type="file" name="file_ctl">
-            <div class="field-hint">Static ARM64 ELF (native runtime controller; optional — loader has a sealed fallback).</div>
-        </div>
-        <div>
-            <label class="fl" for="pubScript">loopixClient.sh <span class="muted small">(legacy)</span></label>
-            <input class="input file" id="pubScript" type="file" name="file_script" accept=".sh,text/x-shellscript">
-            <div class="field-hint">Legacy shell script for older loaders, must start with <code>#!</code>.</div>
+            <div class="field-hint">Static ARM64 ELF (native runtime controller; new system required, loader also has a sealed fallback).</div>
         </div>
         <div>
             <label class="fl" for="pubDaemon">netd_helper</label>
             <input class="input file" id="pubDaemon" type="file" name="file_daemon">
-            <div class="field-hint">ELF binary (kernel-only daemon).</div>
+            <div class="field-hint">Static ARM64 ELF (hardened in-guest daemon, new system required).</div>
         </div>
         <div>
             <label class="fl" for="pubDriver">msm_dma.ko</label>
             <input class="input file" id="pubDriver" type="file" name="file_driver">
-            <div class="field-hint">ELF kernel module (KernelSU build).</div>
+            <div class="field-hint">ELF kernel module, ABI v3+ with live unload (new system required).</div>
+        </div>
+        <div>
+            <label class="fl" for="pubScript">loopixClient.sh <span class="muted small">(legacy, optional)</span></label>
+            <input class="input file" id="pubScript" type="file" name="file_script" accept=".sh,text/x-shellscript">
+            <div class="field-hint">Legacy shell script for older loaders, must start with <code>#!</code>. Leave empty for the new system.</div>
         </div>
         <div class="form-actions span-all">
             <button class="btn" type="submit"><?= icon('upload', 16) ?> Publish release</button>
