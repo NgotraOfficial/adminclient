@@ -145,8 +145,9 @@ validated then sealed server-side, and release snapshots record `encrypted: true
    - Leave **loopixClient.sh (legacy)** empty (only for old loaders).
 4. Click **Publish release**. The panel validates each ELF, seals it with AES-256-GCM, writes
    `storage/vault/<name>.lpv`, updates `loopix.version` / `loopix.ffversions` and records the
-   release snapshot. The Runtime files table should show all three as `LPX1 sealed`, with the
-   sizes above and no plaintext "open" links.
+   release snapshot. The Runtime files table should show all three as `LPX1 sealed` and no
+   plaintext "open" links. It displays the **sealed** blob sizes (upload size + 32 B LPX1
+   envelope): `lpxctl` 85,416 B, `netd_helper` 294,944 B, `msm_dma.ko` 39,528 B.
 5. Install the matching APKs on the phone: `loopix-loader/dist/loopix-loader.apk` (v2.0.3,
    versionCode 5) and `loopix-driver/dist/loopix-driver.apk` (v1.1.0, versionCode 2). The loader
    ships a sealed embedded `lpxctl` fallback; publishing online keeps fresh installs in sync.
