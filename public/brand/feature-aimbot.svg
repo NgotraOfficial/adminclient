@@ -1,0 +1,129 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" width="1200" height="800" role="img" aria-label="Aimbot scope view locked on enemy head">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0a1826"/>
+      <stop offset=".5" stop-color="#2a3a44"/>
+      <stop offset=".78" stop-color="#c26a2c"/>
+      <stop offset="1" stop-color="#f0a04a"/>
+    </linearGradient>
+    <radialGradient id="sun" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#ffe0a8" stop-opacity=".95"/>
+      <stop offset=".4" stop-color="#f59a45" stop-opacity=".5"/>
+      <stop offset="1" stop-color="#f59a45" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="5" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="soft" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="14"/>
+    </filter>
+    <pattern id="scan" width="4" height="4" patternUnits="userSpaceOnUse">
+      <rect width="4" height="1" fill="#ffffff" opacity=".04"/>
+    </pattern>
+    <mask id="scopeMask">
+      <rect width="1200" height="800" fill="#fff"/>
+      <circle cx="600" cy="400" r="316" fill="#000"/>
+    </mask>
+
+    <g id="enemy">
+      <circle cx="0" cy="-128" r="19" fill="#050a0f"/>
+      <path d="M-27,-106 C-17,-114 17,-114 27,-106 L34,-36 L19,-32 L15,-84 L13,-4 L-13,-4 L-15,-84 L-19,-32 L-34,-36 Z" fill="#050a0f"/>
+      <path d="M-24,-94 L-58,-64 L-49,-54 L-22,-78 Z" fill="#050a0f"/>
+      <path d="M24,-94 L62,-78 L58,-66 L22,-78 Z" fill="#050a0f"/>
+      <rect x="24" y="-86" width="72" height="9" rx="2" transform="rotate(-7 24 -86)" fill="#050a0f"/>
+      <path d="M-26,-104 C-10,-114 12,-114 26,-104" fill="none" stroke="#2dd49b" stroke-opacity=".5" stroke-width="3"/>
+      <path d="M-30,-94 L-16,-80 M30,-94 L16,-80" stroke="#ff9d5c" stroke-opacity=".55" stroke-width="3" fill="none"/>
+    </g>
+  </defs>
+
+  <!-- scene -->
+  <rect width="1200" height="800" fill="url(#sky)"/>
+  <circle cx="720" cy="470" r="280" fill="url(#sun)"/>
+  <!-- skyline -->
+  <g fill="#0a151f">
+    <rect x="0" y="330" width="130" height="200"/>
+    <rect x="146" y="380" width="90" height="150"/>
+    <rect x="900" y="350" width="120" height="180"/>
+    <rect x="1040" y="300" width="160" height="230"/>
+    <path d="M920,350 V320 H938 V350 Z M1080,300 V272 H1094 V300 Z" fill="#0a151f"/>
+  </g>
+  <g fill="#8b5a36" opacity=".45">
+    <rect x="30" y="380" width="10" height="16"/><rect x="70" y="420" width="10" height="16"/>
+    <rect x="1080" y="360" width="12" height="18"/><rect x="1130" y="410" width="12" height="18"/>
+  </g>
+  <!-- rooftop -->
+  <rect x="0" y="540" width="1200" height="260" fill="#0b131b"/>
+  <path d="M0,540 H1200" stroke="#1c2b38" stroke-width="5"/>
+  <g stroke="#16222e" stroke-width="2" opacity=".8">
+    <path d="M160,540 V800 M420,540 V800 M780,540 V800 M1020,540 V800"/>
+  </g>
+  <!-- rooftop vents -->
+  <rect x="330" y="488" width="86" height="56" rx="5" fill="#0a141d"/>
+  <rect x="840" y="500" width="104" height="44" rx="5" fill="#0a141d"/>
+
+  <!-- target standing on rooftop -->
+  <g transform="translate(600,528) scale(1.35)">
+    <use href="#enemy"/>
+  </g>
+
+  <!-- target lock markers -->
+  <g>
+    <g filter="url(#glow)">
+      <circle cx="600" cy="400" r="172" fill="none" stroke="#2dd49b" stroke-width="3" stroke-dasharray="18 10" opacity=".95"/>
+      <circle cx="600" cy="400" r="138" fill="none" stroke="#2dd49b" stroke-width="1.4" opacity=".45"/>
+    </g>
+    <!-- corner brackets around target -->
+    <g filter="url(#glow)" stroke="#7df0c8" stroke-width="6" fill="none" stroke-linecap="round">
+      <path d="M512,300 V270 H548 M652,270 H688 V300 M512,540 V570 H548 M652,570 H688 V540"/>
+    </g>
+    <!-- red lock diamond on head (target head at 600, 528-128*1.35=355) -->
+    <g transform="translate(600,355)">
+      <path d="M0,-24 L24,0 L0,24 L-24,0 Z" fill="none" stroke="#ff5d5d" stroke-width="4" filter="url(#glow)"/>
+      <path d="M0,-10 L10,0 L0,10 L-10,0 Z" fill="#ff5d5d" opacity=".9"/>
+      <circle r="34" fill="none" stroke="#ff5d5d" stroke-opacity=".5" stroke-width="2"/>
+    </g>
+    <!-- tracking line from crosshair to lock -->
+    <path d="M600,400 L600,355" stroke="#ff5d5d" stroke-width="2.5" stroke-dasharray="4 5" opacity=".9"/>
+    <!-- label -->
+    <rect x="700" y="292" width="150" height="30" rx="7" fill="#04140f" stroke="#2dd49b" stroke-opacity=".6"/>
+    <text x="775" y="312" text-anchor="middle" font-family="Consolas,Menlo,monospace" font-size="13.5" font-weight="700" fill="#7df0c8">LOCK &#183; 112m</text>
+  </g>
+
+  <!-- scope overlay: dark outside the circle -->
+  <g mask="url(#scopeMask)">
+    <rect width="1200" height="800" fill="#020509"/>
+    <circle cx="600" cy="400" r="316" fill="none" stroke="#16242f" stroke-width="40" opacity=".5"/>
+  </g>
+  <!-- scope ring -->
+  <circle cx="600" cy="400" r="316" fill="none" stroke="#0a141c" stroke-width="22"/>
+  <circle cx="600" cy="400" r="328" fill="none" stroke="#1d2e3c" stroke-width="3"/>
+  <circle cx="600" cy="400" r="304" fill="none" stroke="#2dd49b" stroke-opacity=".28" stroke-width="2"/>
+  <!-- scope ticks -->
+  <g stroke="#9fb6c7" stroke-opacity=".55" stroke-width="2">
+    <path d="M600,84 V104 M600,696 V716 M284,400 H304 M896,400 H916"/>
+    <path d="M376,176 L390,190 M824,176 L810,190 M376,624 L390,610 M824,624 L810,610"/>
+  </g>
+  <!-- crosshair -->
+  <g stroke="#e9f0f8" stroke-width="2" opacity=".92">
+    <path d="M600,150 V362 M600,438 V650 M350,400 H562 M638,400 H850"/>
+  </g>
+  <circle cx="600" cy="400" r="5" fill="#ff5d5d" filter="url(#glow)"/>
+  <g fill="#e9f0f8" opacity=".8">
+    <circle cx="600" cy="330" r="2.5"/><circle cx="600" cy="300" r="2.5"/><circle cx="600" cy="470" r="2.5"/><circle cx="600" cy="500" r="2.5"/>
+    <circle cx="540" cy="400" r="2.5"/><circle cx="510" cy="400" r="2.5"/><circle cx="660" cy="400" r="2.5"/><circle cx="690" cy="400" r="2.5"/>
+  </g>
+
+  <!-- HUD labels -->
+  <g font-family="Consolas,Menlo,monospace" fill="#cfe3ee">
+    <rect x="32" y="32" width="210" height="36" rx="9" fill="#050b11" fill-opacity=".7" stroke="#ffffff" stroke-opacity=".1"/>
+    <circle cx="54" cy="50" r="5" fill="#ff5d5d" filter="url(#glow)"/>
+    <text x="68" y="55" font-size="13" font-weight="700" letter-spacing="1.5">HEADSHOT AIM</text>
+    <rect x="928" y="32" width="240" height="36" rx="9" fill="#050b11" fill-opacity=".7" stroke="#ffffff" stroke-opacity=".1"/>
+    <text x="1048" y="55" text-anchor="middle" font-size="12.5" letter-spacing="1.4">FOV 45 &#183; SMOOTH 0.8</text>
+    <rect x="490" y="740" width="220" height="32" rx="9" fill="#050b11" fill-opacity=".7" stroke="#ffffff" stroke-opacity=".1"/>
+    <text x="600" y="761" text-anchor="middle" font-size="12.5" letter-spacing="1.6">REAL HEAD BONE</text>
+  </g>
+
+  <rect width="1200" height="800" fill="url(#scan)"/>
+</svg>

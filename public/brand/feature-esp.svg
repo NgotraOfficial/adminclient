@@ -1,0 +1,145 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" width="1200" height="800" role="img" aria-label="ESP wallhack overlay on battle royale targets">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#071019"/>
+      <stop offset=".6" stop-color="#0c1d28"/>
+      <stop offset="1" stop-color="#060b11"/>
+    </linearGradient>
+    <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#101b25"/>
+      <stop offset="1" stop-color="#05090d"/>
+    </linearGradient>
+    <linearGradient id="beam" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2dd49b" stop-opacity=".28"/>
+      <stop offset="1" stop-color="#2dd49b" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="glow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="4" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="soft" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="10"/>
+    </filter>
+    <pattern id="bricks" width="60" height="30" patternUnits="userSpaceOnUse">
+      <rect width="60" height="30" fill="none" stroke="#ffffff" stroke-opacity=".045"/>
+      <path d="M30,0 V30 M0,15 H60" stroke="#ffffff" stroke-opacity=".045"/>
+    </pattern>
+    <pattern id="scan" width="4" height="4" patternUnits="userSpaceOnUse">
+      <rect width="4" height="1" fill="#ffffff" opacity=".04"/>
+    </pattern>
+    <radialGradient id="vig" cx=".5" cy=".5" r=".75">
+      <stop offset=".55" stop-color="#000" stop-opacity="0"/>
+      <stop offset="1" stop-color="#000" stop-opacity=".65"/>
+    </radialGradient>
+
+    <g id="target">
+      <circle cx="0" cy="-134" r="18" fill="#03070c"/>
+      <path d="M-25,-112 C-16,-120 16,-120 25,-112 L32,-42 L18,-38 L14,-88 L12,-8 L-12,-8 L-16,-88 L-18,-38 L-32,-42 Z" fill="#03070c"/>
+      <path d="M-22,-100 L-52,-72 L-44,-62 L-20,-84 Z" fill="#03070c"/>
+      <path d="M22,-100 L60,-84 L56,-72 L20,-84 Z" fill="#03070c"/>
+      <rect x="26" y="-90" width="66" height="8" rx="2" transform="rotate(-8 26 -90)" fill="#03070c"/>
+      <path d="M-24,-112 C-10,-120 12,-120 24,-112" fill="none" stroke="#2dd49b" stroke-opacity=".6" stroke-width="2.5"/>
+      <path d="M30,-100 L16,-84 M-30,-100 L-16,-84" stroke="#ff9d5c" stroke-opacity=".55" stroke-width="2.5" fill="none"/>
+    </g>
+  </defs>
+
+  <rect width="1200" height="800" fill="url(#bg)"/>
+  <!-- distant lit structures -->
+  <g opacity=".75">
+    <rect x="0" y="180" width="230" height="330" fill="#0a1620"/>
+    <rect x="0" y="180" width="230" height="330" fill="url(#bricks)"/>
+    <rect x="40" y="230" width="70" height="90" fill="#12212d"/>
+    <rect x="130" y="290" width="70" height="110" fill="#0e1c27"/>
+    <rect x="920" y="160" width="280" height="360" fill="#0a151f"/>
+    <rect x="920" y="160" width="280" height="360" fill="url(#bricks)"/>
+    <rect x="980" y="220" width="80" height="100" fill="#132230"/>
+    <rect x="1090" y="260" width="70" height="130" fill="#0e1b26"/>
+    <polygon points="880,0 1200,0 1200,150 920,120" fill="#0d1a24"/>
+  </g>
+  <!-- warm glow -->
+  <circle cx="600" cy="360" r="280" fill="#f59a45" opacity=".10" filter="url(#soft)"/>
+
+  <!-- floor -->
+  <rect x="0" y="520" width="1200" height="280" fill="url(#floor)"/>
+  <g stroke="#1a2b38" stroke-width="2" opacity=".8">
+    <path d="M0,620 H1200 M0,720 H1200"/>
+    <path d="M300,800 L420,520 M900,800 L780,520"/>
+  </g>
+
+  <!-- cover crates -->
+  <g>
+    <rect x="250" y="470" width="190" height="110" fill="#0b1620" stroke="#162838"/>
+    <path d="M250,470 L440,470 M345,470 V580" stroke="#162838" stroke-width="2"/>
+    <rect x="720" y="486" width="160" height="94" fill="#0b1620" stroke="#162838"/>
+    <path d="M720,486 L880,486 M800,486 V580" stroke="#162838" stroke-width="2"/>
+  </g>
+
+  <!-- targets with ESP -->
+  <!-- target A: center, full skeleton -->
+  <g transform="translate(590,560) scale(1.2)">
+    <path d="M-52,-160 L52,-160 L52,16 L-52,16 Z" fill="url(#beam)"/>
+    <use href="#target"/>
+    <g filter="url(#glow)">
+      <rect x="-56" y="-164" width="112" height="184" rx="8" fill="none" stroke="#2dd49b" stroke-width="3"/>
+      <path d="M-56,-144 V-164 H-36 M36,-164 H56 V-144 M-56,-2 V20 H-36 M36,20 H56 V-2" fill="none" stroke="#7df0c8" stroke-width="6" stroke-linecap="round"/>
+    </g>
+    <g stroke="#ffffff" stroke-opacity=".8" stroke-width="1.6" fill="none">
+      <path d="M0,-134 L0,-94 M0,-94 L-20,-48 M0,-94 L20,-48 M-20,-48 L-12,-8 M20,-48 L12,-8 M-20,-48 L-22,-12 M20,-48 L22,-12 M-12,-8 L-12,14 M12,-8 L12,14"/>
+    </g>
+    <circle cx="0" cy="-134" r="5" fill="#ff5d5d"/>
+    <rect x="-50" y="-202" width="100" height="28" rx="6" fill="#04140f" stroke="#2dd49b" stroke-opacity=".6"/>
+    <text x="0" y="-182" text-anchor="middle" font-family="Consolas,Menlo,monospace" font-size="17" font-weight="700" fill="#7df0c8">62m</text>
+    <path d="M0,-202 L0,-286" stroke="#2dd49b" stroke-opacity=".45" stroke-width="1.6" stroke-dasharray="4 5"/>
+  </g>
+
+  <!-- target B: behind crate, partial, highlighted through cover -->
+  <g transform="translate(820,506) scale(.95)">
+    <path d="M-52,-160 L52,-160 L52,60 L-52,60 Z" fill="url(#beam)"/>
+    <use href="#target"/>
+    <g filter="url(#glow)">
+      <rect x="-56" y="-164" width="112" height="196" rx="8" fill="none" stroke="#2dd49b" stroke-width="3.2" stroke-dasharray="10 5"/>
+      <path d="M-56,-144 V-164 H-36 M36,-164 H56 V-144" fill="none" stroke="#7df0c8" stroke-width="6" stroke-linecap="round"/>
+    </g>
+    <g stroke="#ffffff" stroke-opacity=".7" stroke-width="1.8" fill="none">
+      <path d="M0,-134 L0,-94 M0,-94 L-20,-48 M0,-94 L20,-48 M-20,-48 L-14,-8 M20,-48 L14,-8"/>
+    </g>
+    <rect x="-52" y="-204" width="104" height="28" rx="6" fill="#04140f" stroke="#2dd49b" stroke-opacity=".6"/>
+    <text x="0" y="-184" text-anchor="middle" font-family="Consolas,Menlo,monospace" font-size="18" font-weight="700" fill="#7df0c8">88m</text>
+  </g>
+
+  <!-- target C: left, smaller -->
+  <g transform="translate(400,516) scale(.78)">
+    <use href="#target"/>
+    <rect x="-56" y="-164" width="112" height="196" rx="8" fill="none" stroke="#2dd49b" stroke-width="4" filter="url(#glow)"/>
+    <rect x="-46" y="-206" width="92" height="28" rx="6" fill="#04140f" stroke="#2dd49b" stroke-opacity=".55"/>
+    <text x="0" y="-186" text-anchor="middle" font-family="Consolas,Menlo,monospace" font-size="19" font-weight="700" fill="#7df0c8">74m</text>
+  </g>
+
+  <!-- target D: far right, silhouette only -->
+  <g transform="translate(1050,506) scale(.66)">
+    <use href="#target"/>
+    <rect x="-56" y="-164" width="112" height="180" rx="8" fill="none" stroke="#2dd49b" stroke-width="4.5" filter="url(#glow)" opacity=".9"/>
+    <rect x="-48" y="-208" width="96" height="30" rx="6" fill="#04140f" stroke="#2dd49b" stroke-opacity=".5"/>
+    <text x="0" y="-187" text-anchor="middle" font-family="Consolas,Menlo,monospace" font-size="20" font-weight="700" fill="#7df0c8">51m</text>
+  </g>
+
+  <!-- crosshair -->
+  <g transform="translate(600,400)" stroke="#e9f0f8" stroke-opacity=".85" stroke-width="2" fill="none">
+    <path d="M-26,0 H-8 M8,0 H26 M0,-26 V-8 M0,8 V26"/>
+    <circle cx="0" cy="0" r="3" fill="#e9f0f8" stroke="none"/>
+  </g>
+
+  <!-- HUD corner labels -->
+  <g font-family="Consolas,Menlo,monospace" fill="#cfe3ee" opacity=".85">
+    <rect x="32" y="32" width="170" height="34" rx="9" fill="#050b11" fill-opacity=".6" stroke="#ffffff" stroke-opacity=".1"/>
+    <circle cx="52" cy="49" r="5" fill="#2dd49b" filter="url(#glow)"/>
+    <text x="66" y="54" font-size="13" font-weight="700" letter-spacing="1.5">ESP ACTIVE</text>
+    <rect x="986" y="32" width="182" height="34" rx="9" fill="#050b11" fill-opacity=".6" stroke="#ffffff" stroke-opacity=".1"/>
+    <text x="1077" y="54" text-anchor="middle" font-size="12.5" letter-spacing="1.4">RANGE 100M</text>
+    <rect x="480" y="742" width="240" height="30" rx="9" fill="#050b11" fill-opacity=".6" stroke="#ffffff" stroke-opacity=".1"/>
+    <text x="600" y="762" text-anchor="middle" font-size="12.5" letter-spacing="1.6">4 TARGETS VISIBLE</text>
+  </g>
+
+  <rect width="1200" height="800" fill="url(#scan)"/>
+  <rect width="1200" height="800" fill="url(#vig)"/>
+</svg>
