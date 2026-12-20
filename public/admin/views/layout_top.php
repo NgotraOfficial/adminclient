@@ -22,7 +22,12 @@ $navGroups = [
         ['settings', 'Settings', 'sliders'],
     ],
 ];
-?><!doctype html>
+// Cache-busting: the admin HTML always loads the matching CSS build, even through
+// Cloudflare/browser caches (assets are served with a 4h static max-age).
+$assetCss = __DIR__ . '/../assets/admin.css';
+$assetVer = is_file($assetCss) ? (string)filemtime($assetCss) : '1';
+?>
+<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -30,7 +35,7 @@ $navGroups = [
 <meta name="robots" content="noindex,nofollow">
 <title><?= h($pageTitle) ?> — Loopix Admin</title>
 <script>(function(){try{if(localStorage.getItem('loopix_theme')==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
-<link rel="stylesheet" href="<?= h($self) ?>assets/admin.css">
+<link rel="stylesheet" href="<?= h($self) ?>assets/admin.css?v=<?= h($assetVer) ?>">
 </head>
 <body>
 <div class="app">
