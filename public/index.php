@@ -35,6 +35,7 @@ $heroImg = $img('hero-gameplay');
 $espImg = $img('feature-esp');
 $aimImg = $img('feature-aimbot');
 $menuImg = $img('feature-menu');
+$loaderImg = $img('feature-loader');
 $esc = function ($s) { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); };
 $year = date('Y');
 ?><!doctype html>
@@ -43,7 +44,7 @@ $year = date('Y');
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Loopix Client — Free Fire Max External Cheats &amp; ESP</title>
-<meta name="description" content="Loopix Client is a premium external enhancement suite for Free Fire Max: headshot aimbot, ESP wallhack visuals, stream-safe overlay and a compact four-tab in-game menu.">
+<meta name="description" content="Loopix Client is a fully encrypted external enhancement suite for Free Fire Max: headshot aimbot, ESP wallhack visuals, stream-safe overlay and a compact four-tab in-game menu inside a tamper-proof APK.">
 <?php if ($heroImg !== ''): ?><meta property="og:image" content="<?= $esc($heroImg) ?>"><?php endif; ?>
 <script>(function(){try{var t=localStorage.getItem('loopix_theme');if(t!=='light')document.documentElement.setAttribute('data-theme','dark');}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
 <style>
@@ -155,6 +156,9 @@ h2{margin:10px 0 0;font-size:clamp(26px,4vw,40px);letter-spacing:-.035em;line-he
 .social small{color:var(--muted);font-size:11.5px}
 .social .dot{width:34px;height:34px;border-radius:10px;background:var(--acc-soft);color:var(--acc-strong);display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;text-transform:uppercase}
 /* footer */
+.trust{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:28px}
+.trust span{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:700;letter-spacing:.03em;color:var(--acc-strong);background:var(--acc-soft);border:1px solid color-mix(in srgb,var(--acc) 28%,transparent);padding:7px 14px;border-radius:999px}
+.trust span::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--acc);box-shadow:0 0 10px var(--acc)}
 .foot{border-top:1px solid var(--line-soft);padding:30px 0 38px;color:var(--muted);font-size:12.5px}
 .foot-in{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
 .foot .brand{font-size:14px}
@@ -170,8 +174,10 @@ h2{margin:10px 0 0;font-size:clamp(26px,4vw,40px);letter-spacing:-.035em;line-he
       <span>LOOPIX <b>CLIENT</b></span>
     </a>
     <nav class="nav" aria-label="Main navigation">
+      <a href="#loader">Loader</a>
       <a href="#showcase">Gameplay</a>
-      <a href="#cheats">Features</a>
+      <a href="#cheats">Cheats</a>
+      <a href="#security">Security</a>
       <a href="#team">Team</a>
       <a href="#community">Community</a>
     </nav>
@@ -192,10 +198,10 @@ h2{margin:10px 0 0;font-size:clamp(26px,4vw,40px);letter-spacing:-.035em;line-he
     </div>
     <div class="wrap hero-in">
       <div class="hero-copy">
-        <span class="eyebrow"><i></i> Free Fire Max &middot; External Enhancement Suite</span>
+        <span class="eyebrow"><i></i> Free Fire Max &middot; Full Encrypted APK</span>
         <h1>Dominate<em>every match.</em></h1>
-        <p class="lead">Loopix Client is a premium external suite for Free Fire Max — precision headshot aim,
-          crystal-clear ESP wallhack visuals and stream-safe overlays inside one compact in-game menu.</p>
+        <p class="lead">Loopix Client is the complete package — a fully encrypted Android loader plus
+          precision headshot aim, crystal-clear ESP visuals and stream-safe overlays inside one compact in-game menu.</p>
         <div class="cta">
           <a class="btn" href="<?= $esc($primaryUrl) ?>" target="_blank" rel="noopener">Get Access</a>
           <a class="btn ghost" href="#showcase">See It In Action</a>
@@ -204,15 +210,42 @@ h2{margin:10px 0 0;font-size:clamp(26px,4vw,40px);letter-spacing:-.035em;line-he
           <span>Real head-bone aim</span>
           <span>100m ESP range</span>
           <span>Stream-safe overlay</span>
-          <span>Instant updates</span>
+          <span>Encrypted &amp; anti-tamper</span>
         </div>
       </div>
       <div class="stats" aria-label="Highlights">
+        <div class="stat"><b>AES-256</b><span>Sealed payloads</span></div>
+        <div class="stat"><b>HWID</b><span>Locked licenses</span></div>
         <div class="stat"><b>100<i>m</i></b><span>ESP range</span></div>
-        <div class="stat"><b>4</b><span>Menu tabs</span></div>
-        <div class="stat"><b>100<i>%</i></b><span>External suite</span></div>
         <div class="stat"><b>24<i>/7</i></b><span>Auto delivery</span></div>
       </div>
+    </div>
+  </section>
+
+  <section id="loader" style="padding-top:58px;padding-bottom:34px">
+    <div class="wrap">
+      <div class="sec-head">
+        <div class="kicker">The Loader + Cheats</div>
+        <h2>One encrypted app. The whole suite inside.</h2>
+        <p class="sec-sub">Loopix Client is a full Android APK — a hardened loader that verifies your license and delivers every cheat in one tap.</p>
+      </div>
+      <article class="shot rev">
+        <div class="shot-media">
+          <?php if ($loaderImg !== ''): ?><img src="<?= $esc($loaderImg) ?>" alt="Loopix Client encrypted loader with license login and LOAD &amp; START" loading="lazy"><?php endif; ?>
+          <span class="tagline">Full APK &middot; Encrypted Loader</span>
+        </div>
+        <div class="shot-body">
+          <div class="num">The Loader</div>
+          <h3>From license key to match in seconds</h3>
+          <p>Open the app, enter your license key and hit LOAD &amp; START. The loader verifies your device, checks the game version and delivers the latest encrypted build straight into the overlay.</p>
+          <ul>
+            <li>License key + HWID login — one key, one device</li>
+            <li>Checks your Free Fire Max version before every launch</li>
+            <li>Pulls the latest cheats fresh and encrypted, every time</li>
+            <li>One tap into the compact four-tab in-game menu</li>
+          </ul>
+        </div>
+      </article>
     </div>
   </section>
 
@@ -320,6 +353,56 @@ h2{margin:10px 0 0;font-size:clamp(26px,4vw,40px);letter-spacing:-.035em;line-he
     </div>
   </section>
 
+  <section id="security" style="padding-top:38px">
+    <div class="wrap">
+      <div class="sec-head">
+        <div class="kicker">High Security</div>
+        <h2>Encrypted, locked and tamper-proof</h2>
+        <p class="sec-sub">This is not a plain APK you can pop open, edit or copy. Everything is sealed, authenticated and bound to your license.</p>
+      </div>
+      <div class="grid">
+        <article class="card">
+          <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1.6"/><path d="M12 17v1.8"/></svg></div>
+          <h3>AES-256-GCM Encryption</h3>
+          <p>Every runtime payload is sealed with authenticated AES-256-GCM. Plaintext never sits on a server, in the APK or on disk.</p>
+        </article>
+        <article class="card">
+          <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4.5 6v6c0 4.4 3.1 7.6 7.5 9 4.4-1.4 7.5-4.6 7.5-9V6L12 3Z"/><path d="m8.8 12.2 2.2 2.2 4.3-4.6"/></svg></div>
+          <h3>Tamper Detection</h3>
+          <p>Each sealed blob carries a 128-bit authentication tag. Change a single byte of the package and it simply refuses to decrypt.</p>
+        </article>
+        <article class="card">
+          <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="m11 12 8-8M16 7l2.5 2.5M13.5 9.5 16 12"/></svg></div>
+          <h3>HWID + IP License Lock</h3>
+          <p>Your key binds to your device hardware and network, backed by server-side sessions. Copying or sharing a key does nothing.</p>
+        </article>
+        <article class="card">
+          <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6.5V12c0 4.6 3.4 8 8 9 4.6-1 8-4.4 8-9V6.5L12 3Z"/><path d="M9 9.5 15 15M15 9.5 9 15"/></svg></div>
+          <h3>Anti-Reverse Engineering</h3>
+          <p>Encrypted payloads, no readable assets and no exposed source. There is nothing useful to decompile, patch or leak from the APK.</p>
+        </article>
+        <article class="card">
+          <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="m4 4 16 16"/></svg></div>
+          <h3>Zero Plaintext Delivery</h3>
+          <p>Nothing valuable is ever served unencrypted. The files are only released after a fresh license check, locked to your session.</p>
+        </article>
+        <article class="card">
+          <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></div>
+          <h3>Fresh Sealed Build Every Launch</h3>
+          <p>Every time you load, a newly sealed build is delivered — there is no old copy lying around to crack, reuse or share.</p>
+        </article>
+      </div>
+      <div class="trust" aria-label="Security highlights">
+        <span>AES-256-GCM</span>
+        <span>Tamper-proof</span>
+        <span>HWID locked</span>
+        <span>Anti-reverse</span>
+        <span>Zero plaintext</span>
+        <span>Full encrypted APK</span>
+      </div>
+    </div>
+  </section>
+
   <section id="team">
     <div class="wrap">
       <div class="sec-head">
@@ -355,7 +438,7 @@ h2{margin:10px 0 0;font-size:clamp(26px,4vw,40px);letter-spacing:-.035em;line-he
       <div class="banner">
         <div class="kicker" style="color:#7df0c8">Ready to level up?</div>
         <h2>Join the Loopix community</h2>
-        <p>Get access, updates and support through our official channels — and start your next match with the full Loopix edge.</p>
+        <p>Get access, updates and support through our official channels — and start your next match with the full encrypted Loopix suite.</p>
         <a class="btn" href="<?= $esc($primaryUrl) ?>" target="_blank" rel="noopener">Get Access</a>
       </div>
       <div class="socials" style="margin-top:30px">

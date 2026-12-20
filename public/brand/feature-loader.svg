@@ -1,0 +1,165 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" width="1200" height="800" role="img" aria-label="Loopix Client loader app with encrypted license login">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#071019"/>
+      <stop offset=".55" stop-color="#0a1a22"/>
+      <stop offset="1" stop-color="#0d141c"/>
+    </linearGradient>
+    <linearGradient id="card" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0e1924"/>
+      <stop offset="1" stop-color="#080e16"/>
+    </linearGradient>
+    <linearGradient id="acc" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3ee6a8"/>
+      <stop offset="1" stop-color="#0e9f6e"/>
+    </linearGradient>
+    <linearGradient id="btn" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3ee6a8"/>
+      <stop offset="1" stop-color="#0d9a6b"/>
+    </linearGradient>
+    <linearGradient id="shield" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#153229"/>
+      <stop offset="1" stop-color="#0a1a16"/>
+    </linearGradient>
+    <radialGradient id="glow" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#2dd49b" stop-opacity=".34"/>
+      <stop offset="1" stop-color="#2dd49b" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="fglow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="6" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="24" stdDeviation="28" flood-color="#000" flood-opacity=".6"/>
+    </filter>
+    <pattern id="grid" width="46" height="46" patternUnits="userSpaceOnUse">
+      <path d="M46,0 H0 V46" fill="none" stroke="#ffffff" stroke-opacity=".035"/>
+    </pattern>
+    <pattern id="scan" width="4" height="4" patternUnits="userSpaceOnUse">
+      <rect width="4" height="1" fill="#ffffff" opacity=".035"/>
+    </pattern>
+  </defs>
+
+  <rect width="1200" height="800" fill="url(#bg)"/>
+  <rect width="1200" height="800" fill="url(#grid)"/>
+  <circle cx="880" cy="400" r="330" fill="url(#glow)"/>
+  <circle cx="240" cy="120" r="220" fill="url(#glow)" opacity=".5"/>
+
+  <!-- ================= loader app card ================= -->
+  <g transform="translate(120,78)" filter="url(#shadow)">
+    <rect width="470" height="644" rx="30" fill="url(#card)" stroke="#22323f" stroke-width="1.6"/>
+    <!-- top notch -->
+    <rect x="185" y="16" width="100" height="8" rx="4" fill="#16222e"/>
+
+    <!-- logo -->
+    <g transform="translate(235,92)">
+      <rect x="-42" y="-42" width="84" height="84" rx="22" fill="#0a1a16" stroke="#2dd49b" stroke-opacity=".55" stroke-width="2"/>
+      <path d="M-21,16 L-8,-24 L3,-5 L14,-24 L25,16" fill="none" stroke="#2dd49b" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" filter="url(#fglow)"/>
+      <path d="M-23,28 H27" stroke="#2dd49b" stroke-width="5.5" stroke-linecap="round" opacity=".85"/>
+    </g>
+    <text x="235" y="172" text-anchor="middle" font-family="system-ui,Segoe UI,Arial,sans-serif" font-size="27" font-weight="800" letter-spacing="-.5" fill="#eef5fb">Loopix <tspan fill="#3ee6a8">Client</tspan></text>
+    <text x="235" y="196" text-anchor="middle" font-family="system-ui,Segoe UI,Arial,sans-serif" font-size="10.5" font-weight="700" letter-spacing="2.2" fill="#64798e">PREMIUM LOADER</text>
+
+    <!-- license key field -->
+    <g transform="translate(42,238)">
+      <text x="2" y="0" font-family="system-ui,Segoe UI,Arial,sans-serif" font-size="10.5" font-weight="700" letter-spacing="1.6" fill="#7f93a8">LICENSE KEY</text>
+      <rect x="0" y="14" width="386" height="54" rx="13" fill="#08111a" stroke="#243545" stroke-width="1.5"/>
+      <rect x="0" y="14" width="386" height="54" rx="13" fill="none" stroke="#2dd49b" stroke-opacity=".35"/>
+      <text x="18" y="48" font-family="Consolas,Menlo,monospace" font-size="16" font-weight="700" letter-spacing="1.2" fill="#cfe3ee">LOOP-7K2M-9XQ4-B2T7</text>
+      <circle cx="364" cy="41" r="5" fill="#2dd49b" filter="url(#fglow)"/>
+    </g>
+
+    <!-- hwid row -->
+    <g transform="translate(42,326)">
+      <rect width="386" height="46" rx="12" fill="#0a141e" stroke="#1a2836"/>
+      <circle cx="24" cy="23" r="6" fill="#3ee6a8" opacity=".85"/>
+      <text x="42" y="28" font-family="system-ui,Segoe UI,Arial,sans-serif" font-size="11.5" font-weight="650" fill="#8ea2b6">Device locked</text>
+      <text x="370" y="28" text-anchor="end" font-family="Consolas,Menlo,monospace" font-size="11.5" fill="#6e8499">HWID 4F2A&#183;&#183;&#183;</text>
+    </g>
+
+    <!-- LOAD & START button -->
+    <g transform="translate(42,392)">
+      <rect width="386" height="58" rx="15" fill="url(#btn)" filter="url(#fglow)"/>
+      <text x="193" y="36" text-anchor="middle" font-family="system-ui,Segoe UI,Arial,sans-serif" font-size="15" font-weight="800" letter-spacing="1.4" fill="#04160f">LOAD &amp; START</text>
+    </g>
+
+    <!-- status pills -->
+    <g transform="translate(42,470)" font-family="system-ui,Segoe UI,Arial,sans-serif" font-size="10.5" font-weight="700">
+      <rect width="184" height="34" rx="10" fill="#0b1a15" stroke="#2dd49b" stroke-opacity=".35"/>
+      <circle cx="18" cy="17" r="4" fill="#3ee6a8"/>
+      <text x="30" y="21" fill="#7df0c8" letter-spacing=".6">License verified</text>
+      <rect x="202" y="0" width="184" height="34" rx="10" fill="#0a141e" stroke="#1c2c3b"/>
+      <circle cx="220" cy="17" r="4" fill="#3ee6a8"/>
+      <text x="232" y="21" fill="#8ea2b6" letter-spacing=".6">Latest build ready</text>
+    </g>
+
+    <!-- status cards -->
+    <g transform="translate(42,520)">
+      <rect width="184" height="84" rx="14" fill="#0a141e" stroke="#1a2836"/>
+      <text x="16" y="28" font-family="system-ui,Segoe UI,Arial,sans-serif" font-size="10" font-weight="700" letter-spacing="1.5" fill="#64798e">GAME</text>
+      <text x="16" y="52" font-family="system-ui,Segoe UI,Arial,sans-serif" font-size="13.5" font-weight="750" fill="#eef5fb">Free Fire Max</text>
+      <text x="16" y="70" font-family="Consolas,Menlo,monospace" font-size="10.5" fill="#3ee6a8">supported &#183; ready</text>
+
+      <rect x="202" y="0" width="184" height="84" rx="14" fill="#0a141e" stroke="#1a2836"/>
+      <text x="218" y="28" font-family="system-ui,Segoe UI,Arial,sans-serif" font-size="10" font-weight="700" letter-spacing="1.5" fill="#64798e">SECURITY</text>
+      <text x="218" y="52" font-family="system-ui,Segoe UI,Arial,sans-serif" font-size="13.5" font-weight="750" fill="#eef5fb">Encrypted</text>
+      <text x="218" y="70" font-family="Consolas,Menlo,monospace" font-size="10.5" fill="#3ee6a8">sealed payload</text>
+    </g>
+  </g>
+
+  <!-- ================= right security artwork ================= -->
+  <!-- orbit rings -->
+  <g transform="translate(870,380)">
+    <circle r="255" fill="none" stroke="#2dd49b" stroke-opacity=".16" stroke-width="1.5" stroke-dasharray="3 10"/>
+    <circle r="200" fill="none" stroke="#2dd49b" stroke-opacity=".22" stroke-width="1.5" stroke-dasharray="26 14"/>
+    <circle r="150" fill="none" stroke="#3b82f6" stroke-opacity=".15" stroke-width="1.5"/>
+
+    <!-- shield -->
+    <g filter="url(#shadow)">
+      <path d="M0,-160 L128,-112 V10 C128,96 66,150 0,176 C-66,150 -128,96 -128,10 V-112 Z" fill="url(#shield)" stroke="#2dd49b" stroke-opacity=".6" stroke-width="2.5"/>
+      <path d="M0,-140 L108,-100 V10 C108,82 54,128 0,152 C-54,128 -108,82 -108,10 V-100 Z" fill="none" stroke="#2dd49b" stroke-opacity=".22" stroke-width="1.5"/>
+      <!-- lock -->
+      <g transform="translate(0,10)">
+        <path d="M-36,-22 V-44 C-36,-66 36,-66 36,-44 V-22" fill="none" stroke="#3ee6a8" stroke-width="11" stroke-linecap="round" filter="url(#fglow)"/>
+        <rect x="-58" y="-24" width="116" height="90" rx="18" fill="#08131a" stroke="#3ee6a8" stroke-width="3.5" filter="url(#fglow)"/>
+        <circle cx="0" cy="14" r="11" fill="#3ee6a8"/>
+        <rect x="-5" y="18" width="10" height="22" rx="5" fill="#3ee6a8"/>
+      </g>
+    </g>
+
+    <!-- encrypted hex chips -->
+    <g font-family="Consolas,Menlo,monospace" font-size="11.5" font-weight="700">
+      <g transform="translate(-250,-214)">
+        <rect width="174" height="38" rx="10" fill="#07121a" stroke="#22323f"/>
+        <text x="14" y="24" fill="#7df0c8">AES-256-GCM</text>
+      </g>
+      <g transform="translate(128,-196)">
+        <rect width="182" height="38" rx="10" fill="#07121a" stroke="#22323f"/>
+        <text x="14" y="24" fill="#7df0c8">TAMPER-PROOF</text>
+      </g>
+      <g transform="translate(-250,196)">
+        <rect width="176" height="38" rx="10" fill="#07121a" stroke="#22323f"/>
+        <text x="14" y="24" fill="#7df0c8">HWID-BOUND</text>
+      </g>
+      <g transform="translate(120,206)">
+        <rect width="196" height="38" rx="10" fill="#07121a" stroke="#22323f"/>
+        <text x="14" y="24" fill="#7df0c8">ANTI-REVERSE</text>
+      </g>
+    </g>
+
+    <!-- cipher lines -->
+    <g font-family="Consolas,Menlo,monospace" font-size="10" fill="#3ee6a8" opacity=".45">
+      <text x="-232" y="-40">9f 3a c4 e1 7b 2d 90 5f</text>
+      <text x="250" y="70">6c 18 b7 0e d4 a2 f9 33</text>
+      <text x="-232" y="126">e0 52 77 c9 1d 8a 4b af</text>
+      <text x="250" y="-104">3d b6 21 f4 08 9e c7 5a</text>
+    </g>
+  </g>
+
+  <!-- bottom tagline -->
+  <g transform="translate(870,742)">
+    <text x="0" y="0" text-anchor="middle" font-family="system-ui,Segoe UI,Arial,sans-serif" font-size="12.5" font-weight="700" letter-spacing="3" fill="#5d7186">SEALED &#183; LOCKED &#183; PROTECTED</text>
+  </g>
+
+  <rect width="1200" height="800" fill="url(#scan)"/>
+</svg>
